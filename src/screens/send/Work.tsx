@@ -65,7 +65,7 @@ export function WorkStep({ cfg, onDone, onError }: { cfg: SendConfig; onDone: (r
           {result ? (result.animMethod ? `${cfg.mode === 'transform' ? 'Your file' : 'Your key'}, as ${result.animMethod.noun}.` : 'Sealed with your key.') : PHASE_LABEL[phase]}
         </p>
         <div className="relative mt-8 aspect-square w-full max-w-[320px]">
-          <MercuryAnchor className="absolute inset-0" shape={shape} scale={shape === 'helix' || shape === 'deck' ? 0.72 : 0.9} irid={0.35 + prog * 0.5} progress={prog} />
+          <MercuryAnchor className="absolute inset-0" shape={shape} scale={0.9} irid={0.35 + prog * 0.5} progress={prog} />
         </div>
         <div className="mt-8 max-w-[360px]">
           <Progress value={prog} label="Locking progress" />

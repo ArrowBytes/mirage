@@ -57,3 +57,11 @@ One line each: what and why.
 - Spreadsheet: 7 bytes per CSV row (description index, amount in cents, 4-byte invoice ref). Dates/categories are decoration. Warns not to re-save in Excel.
 - FASTA: 2 bits per base, 60 per line. Whole-file melody: MIDI with the Melody alphabet (6 bits/note), capped at 32 KB.
 - Spectrogram: not built. Making a picture appear in the spectrogram while also reliably decoding data needs careful FSK tuning that I couldn't verify well in the time; it's listed under open issues rather than shipped half-working.
+
+## Phase 5
+- Security review done by hand (the security-review skill needs a git remote). Fixes: preview MIME allow-list, opaque downloads, PNG size guard. See SECURITY.md.
+- `_headers` is generated from the same CSP list at build time, adding `frame-ancestors 'none'` (impossible from a meta tag), `no-referrer`, `nosniff`, COOP, a Permissions-Policy and long caching for hashed assets.
+- Frozen v1 fixtures (`src/crypto/fixtures/`) test that old files keep opening. Never regenerate them: add new ones for new versions.
+- Licenses: besides the listed ones, three permissive licenses appear: `graceful-fs` (BlueOak-1.0.0, build-time only via Tailwind), `postprocessing` (Zlib, installed but not imported), `random-uint-below` (Unlicense, via cubing). None is copyleft. three/r3f/postprocessing/cubing are installed from Phase 0 but not shipped; they could be removed.
+- Method hero shows a real encoding of a throwaway random key ("example, not your key") so people see what they'll send.
+- Not deployed: wrangler isn't logged in, and a `--temporary` public preview would publish without the owner's say-so. `npm run deploy` is ready.

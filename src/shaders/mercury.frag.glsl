@@ -96,15 +96,15 @@ float shape(float id, vec3 p) {
   if (id < 5.5) {
     // helix: two strands + rungs
     vec3 q = p;
-    q.xy *= rot(0.35);
-    float a = q.y * 3.4 + t * 1.2;
+    q.xy *= rot(0.5);
+    float a = q.y * 3.8 + t * 1.2;
     vec2 xz = q.xz * rot(a);
-    float s1 = length(xz - vec2(0.42, 0.0)) - 0.09;
-    float s2 = length(xz + vec2(0.42, 0.0)) - 0.09;
+    float s1 = length(xz - vec2(0.4, 0.0)) - 0.085;
+    float s2 = length(xz + vec2(0.4, 0.0)) - 0.085;
     float rungY = (fract(q.y * 2.2) - 0.5) / 2.2;
-    float rung = max(abs(rungY) - 0.025, max(abs(xz.y) - 0.04, abs(xz.x) - 0.42));
+    float rung = max(abs(rungY) - 0.025, max(abs(xz.y) - 0.04, abs(xz.x) - 0.4));
     float d = min(min(s1, s2), rung);
-    d = max(d, abs(q.y) - 1.15);
+    d = max(d, abs(q.y) - 0.86);
     return d * 0.6;
   }
   if (id < 6.5) {
@@ -138,10 +138,10 @@ float shape(float id, vec3 p) {
     float d = 1e5;
     for (int i = 0; i < 3; i++) {
       float fi = float(i) - 1.0;
-      vec3 q = p - vec3(fi * 0.62, 0.0, 0.0);
+      // Drum axis along x, like slot-machine reels seen from the front.
+      vec3 q = p - vec3(fi * 0.6, 0.0, 0.0);
       q.yz *= rot(t * (1.5 + 0.4 * fi) * (1.0 - uProgress));
-      q = q.zyx;
-      d = min(d, sdCylZ(q.zyx, 0.36, 0.26) - 0.03);
+      d = min(d, sdCylZ(q.zyx, 0.42, 0.24) - 0.04);
     }
     return d;
   }

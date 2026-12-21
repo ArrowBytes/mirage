@@ -15,7 +15,9 @@ export async function saveBlob(blob: Blob, name: string): Promise<void> {
       if ((e as Error).name === 'AbortError') return
     }
   }
-  const url = URL.createObjectURL(blob)
+  // Always download as opaque bytes: the type may come from a stranger, and some browsers
+  // render certain types inline instead of saving them.
+  const url = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' }))
   const a = document.createElement('a')
   a.href = url
   a.download = name

@@ -157,7 +157,7 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
                 <label htmlFor="paste" className="sr-only">
                   Paste text you received
                 </label>
-                <textarea id="paste" value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="…or paste text here: a chess game, words, emoji or a key link" className="well w-full resize-none rounded-[18px] p-4 text-[15px] outline-none" />
+                <textarea id="paste" value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="…or paste text here: the key (moves, words, emoji, cards…), a key link, or a disguised message" className="well w-full resize-none rounded-[18px] p-4 text-[15px] outline-none" />
                 <div className="mt-2">
                   <MetalButton type="submit" disabled={!text.trim()}>
                     Add text

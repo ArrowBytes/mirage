@@ -8,7 +8,7 @@ import { formatBytes } from '../../lib/bytes'
 import { generatePassphrase, loadStrength, type Strength } from '../../lib/passphrase'
 import { MethodIcon } from '../../methods/icons'
 import { byId, keyCarriers, METHODS, transforms } from '../../methods/registry'
-import type { MethodDef, PlatformId } from '../../methods/types'
+import type { KeyCarrierCodec, MethodDef, PlatformId } from '../../methods/types'
 import { play } from '../../sound'
 import type { KeyStyle, SendConfig } from './job'
 
@@ -259,10 +259,36 @@ function estimateLine(m: MethodDef, size: number): string | null {
   return `About ${formatBytes(e.outputBytes)} · ${e.seconds < 2 ? 'a second or two' : `~${Math.ceil(e.seconds)} s`}`
 }
 
+/** A real encoding of a throwaway random key, so people see what they'll send. */
+function KeySample({ m }: { m: MethodDef }) {
+  const [text, setText] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    setText(null)
+    Promise.all([m.loadCodec(), import('../../crypto/keypacket')]).then(async ([c, kp]) => {
+      const key = crypto.getRandomValues(new Uint8Array(32))
+      const out = await (c as KeyCarrierCodec).encode(kp.makePacket(key))
+      if (live) setText(out.text ?? null)
+    })
+    return () => {
+      live = false
+    }
+  }, [m])
+  if (!text) return <div className="mt-5 h-[52px]" aria-hidden="true" />
+  return (
+    <figure className="mt-5">
+      <figcaption className="mb-1.5 text-[12px] text-text-3">Looks like this (example, not your key)</figcaption>
+      <p className={cx('well line-clamp-2 rounded-[12px] px-3.5 py-2.5 leading-relaxed text-text-2 [overflow-wrap:anywhere]', m.id === 'emoji' || m.id === 'iching' ? 'text-[18px] tracking-[0.06em]' : m.id === 'words' || m.id === 'cards' ? 'text-[14px]' : 'mono text-[12.5px]')} aria-hidden="true">
+        {text}
+      </p>
+    </figure>
+  )
+}
+
 function MethodHero({ m, reason, cfg, channel }: { m: MethodDef; reason?: string; cfg: SendConfig; channel: PlatformId }) {
   const est = estimateLine(m, cfg.meta.size)
   return (
-    <div className="panel-raised relative overflow-hidden rounded-[24px] p-6">
+    <div className="panel-raised relative flex flex-col overflow-hidden rounded-[24px] p-6">
       <div className="flex items-start gap-4">
         <span className="well grid h-14 w-14 shrink-0 place-items-center rounded-[16px]">
           <MethodIcon id={m.id} width={26} height={26} />
@@ -279,7 +305,8 @@ function MethodHero({ m, reason, cfg, channel }: { m: MethodDef; reason?: string
         </p>
       )}
       {est && <p className="mono mt-3 text-[12.5px] text-text-2">{est}</p>}
-      <div className="mt-5 flex flex-wrap gap-1.5">
+      {m.kind === 'key-carrier' && m.id !== 'qr' && <KeySample m={m} />}
+      <div className="mt-auto flex flex-wrap gap-1.5 pt-5">
         {cfg.platforms.map((p) => (
           <CompatBadge key={p} platform={PLATFORMS[p].name} compat={m.compat[p]} />
         ))}

@@ -30,6 +30,26 @@ function cspMeta(): Plugin {
         `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
       )
     },
+    generateBundle() {
+      // Real response headers for Cloudflare Pages / Netlify (frame-ancestors can't be set from a meta tag).
+      this.emitFile({
+        type: 'asset',
+        fileName: '_headers',
+        source: [
+          '/*',
+          `  Content-Security-Policy: ${CSP}; frame-ancestors 'none'`,
+          '  X-Content-Type-Options: nosniff',
+          '  Referrer-Policy: no-referrer',
+          '  Cross-Origin-Opener-Policy: same-origin',
+          '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+          '  X-Frame-Options: DENY',
+          '',
+          '/assets/*',
+          '  Cache-Control: public, max-age=31536000, immutable',
+          '',
+        ].join('\n'),
+      })
+    },
   }
 }
 

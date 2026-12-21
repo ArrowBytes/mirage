@@ -89,6 +89,8 @@ export function decodePng(b: Uint8Array): Raster {
   }
   if (depth !== 8 || (type !== 2 && type !== 6) || interlace) throw new MirageError('not-mirage', 'This picture isn’t one Mirage made (or it was converted).')
   const ch = type === 6 ? 4 : 3
+  // Refuse absurd sizes before inflating anything (decompression bomb guard).
+  if (!w || !h || w * h > 8192 * 8192) throw new MirageError('not-mirage', 'This picture is too large.')
   let total = 0
   for (const d of idat) total += d.length
   const z = new Uint8Array(total)

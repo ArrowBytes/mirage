@@ -8,7 +8,7 @@ export const chess: MethodDef = {
   headerId: 4,
   kind: 'key-carrier',
   name: 'Chess game',
-  tagline: 'A 60-move game. Each move is part of the key.',
+  tagline: 'A real game of about 30 moves. Each move is part of the key.',
   noun: 'a chess game',
   receiveHint: 'Paste the moves, or drop the .pgn file.',
   output: 'text+file',

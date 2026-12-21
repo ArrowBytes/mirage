@@ -3,12 +3,25 @@ import { useEffect, useRef, useState } from 'react'
 import type { StoredMeta } from '../../crypto/vault'
 import type { FileMeta } from '../../methods/types'
 
+const SAFE: Record<string, RegExp> = {
+  image: /^image\/(png|jpeg|gif|webp|avif|bmp|heic|heif|x-icon)$/i,
+  video: /^video\/(mp4|webm|ogg|quicktime|x-matroska|3gpp)$/i,
+  audio: /^audio\/(mpeg|mp4|aac|ogg|opus|wav|x-wav|wave|webm|flac|x-flac|x-m4a)$/i,
+}
+const FALLBACK: Record<string, string> = { image: 'image/png', video: 'video/mp4', audio: 'audio/mpeg' }
+export function safeMediaType(category: string, type: string): string {
+  const re = SAFE[category]
+  if (!re) return 'application/octet-stream'
+  return re.test(type) ? type : FALLBACK[category]
+}
+
 /** Inline preview of the unlocked file. Untrusted content: no HTML rendering, no scripts. */
 export function Preview({ blob, meta, category }: { blob: Blob; meta: StoredMeta; category: FileMeta['category'] }) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
-    // Force a safe MIME for media; never let HTML/SVG run as a document.
-    const safeType = category === 'image' && !/svg/i.test(meta.type) ? meta.type || 'image/png' : category === 'video' || category === 'audio' ? meta.type : 'application/octet-stream'
+    // The stored MIME type comes from the sender: only pass through known media types,
+    // so a blob URL can never be an HTML/SVG document in this origin ("open in new tab").
+    const safeType = safeMediaType(category, meta.type)
     const u = URL.createObjectURL(new Blob([blob], { type: safeType }))
     setUrl(u)
     return () => URL.revokeObjectURL(u)

@@ -238,7 +238,7 @@ function TypoHint({ t, onFix }: { t: Extract<Detected, { kind: 'typo' }>; onFix:
   )
 }
 
-function CarrierInput({ method, onSubmit, typo }: { method: MethodDef; onSubmit: (t: string) => void; typo?: { message: string; position?: number } }) {
+function CarrierInput({ method, onSubmit, typo }: { method: MethodDef; onSubmit: (t: File | string) => void; typo?: { message: string; position?: number } }) {
   const Input = method.ReceiverInput!
   return (
     <div className="panel mt-5 rounded-[22px] p-5">
@@ -246,7 +246,7 @@ function CarrierInput({ method, onSubmit, typo }: { method: MethodDef; onSubmit:
         <MethodIcon id={method.id} width={18} height={18} /> {method.receiveHint}
       </p>
       <Suspense fallback={<Loader2 className="animate-spin text-text-2" />}>
-        <Input onSubmit={(i) => i.kind === 'text' && onSubmit(i.text)} error={typo ?? null} />
+        <Input onSubmit={(i) => onSubmit(i.kind === 'text' ? i.text : new File([i.bytes as BlobPart], i.name, { type: i.type }))} error={typo ?? null} />
       </Suspense>
     </div>
   )

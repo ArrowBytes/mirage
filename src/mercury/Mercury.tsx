@@ -155,7 +155,7 @@ export default function Mercury() {
       }
       cur.x += (tx - cur.x) * k
       cur.y += (ty - cur.y) * k
-      cur.r += (tr - cur.r) * k
+      cur.r += (tr - cur.r) * (tr === 0 && !reduced ? 1 - Math.exp(-dt * 16) : k)
       let px = 0, py = 0
       if (cur.r > 1 && pointer.x > -9000) {
         px = (pointer.x - cur.x) / (cur.r * 2.2)

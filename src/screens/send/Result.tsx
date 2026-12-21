@@ -121,8 +121,16 @@ function PieceCard({ piece, n }: { piece: Piece; n: number }) {
     setImgUrl(u)
     return () => URL.revokeObjectURL(u)
   }, [piece, files])
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  useEffect(() => {
+    const a = files.find((f) => f.blob.type === 'audio/wav')
+    if (!a) return
+    const u = URL.createObjectURL(a.blob)
+    setAudioUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [files])
   return (
-    <li data-piece={n} className="panel flex flex-col rounded-[24px] p-6">
+    <li data-piece={n} className="panel flex min-w-0 flex-col rounded-[24px] p-6">
       <div className="flex items-center gap-4">
         <span className="well grid h-12 w-12 shrink-0 place-items-center rounded-[14px]">
           <MethodIcon id={piece.method?.id ?? (piece.id === 'key' ? 'link' : 'vault')} />
@@ -136,8 +144,9 @@ function PieceCard({ piece, n }: { piece: Piece; n: number }) {
       </div>
 
       {imgUrl && <img src={imgUrl} alt={`Your ${piece.title.toLowerCase()} as an image`} className="mt-5 w-40 rounded-[14px]" />}
+      {audioUrl && <audio controls src={audioUrl} className="mt-5 w-full" aria-label="Listen to the melody" />}
       {piece.text && piece.sendAs === 'text' && (
-        <pre className={cx('well mt-5 max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-[14px] p-4 leading-relaxed text-text', piece.method?.id === 'emoji' ? 'font-sans text-[24px] tracking-[0.12em]' : piece.method?.id === 'words' ? 'font-sans text-[15.5px]' : 'mono text-[12.5px]')}>
+        <pre className={cx('well mt-5 max-h-44 overflow-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[14px] p-4 leading-relaxed text-text', piece.method?.id === 'emoji' ? 'font-sans text-[24px] tracking-[0.12em]' : piece.method?.id === 'iching' ? 'font-sans text-[24px] tracking-[0.08em]' : piece.method?.id === 'cards' ? 'font-sans text-[15px]' : piece.method?.id === 'words' ? 'font-sans text-[15.5px]' : 'mono text-[12.5px]')}>
           {piece.text.length > 1600 ? piece.text.slice(0, 1600) + '…' : piece.text}
         </pre>
       )}

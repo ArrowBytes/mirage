@@ -28,6 +28,34 @@ test.describe('Mode A: send securely', () => {
     })
   }
 
+  for (const m of [
+    { method: 'Deck of cards', id: 'cards' },
+    { method: 'Rubik’s cube', id: 'cube' },
+    { method: 'I Ching', id: 'iching' },
+    { method: 'DNA strand', id: 'dna' },
+    { method: 'Melody', id: 'melody' },
+  ]) {
+    test(`${m.method} key round-trip (from the gallery)`, async ({ page }) => {
+      const check = guardNetwork(page)
+      await startSend(page, 'notes.txt', ['Telegram'])
+      await page.getByRole('button', { name: 'Continue' }).click()
+      await page.getByRole('button', { name: 'See all methods' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${m.method}`) }).click()
+      await page.getByRole('button', { name: /^Use / }).click()
+      await finishLock(page)
+      await shot(page, `result-${m.id}`)
+      const vault = await download(page, 0)
+      if (m.id === 'melody') {
+        const wav = await download(page, 1, /melody\.wav/)
+        await receive(page, [vault, wav], [])
+      } else {
+        await receive(page, [vault], [await pieceText(page, 1)])
+      }
+      await expectUnlocked(page, 'notes.txt')
+      check()
+    })
+  }
+
   test('QR code key round-trip (scanned from the PNG)', async ({ page }) => {
     await startSend(page, 'sunset.png', ['Drive'])
     await page.getByRole('button', { name: 'Continue' }).click()

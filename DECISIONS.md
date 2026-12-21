@@ -36,3 +36,10 @@ One line each: what and why.
 - The mercury switches to a static render on software/weak GPUs (detected by renderer string, then by frame times) and only shades a scissor box around itself.
 - Unlocked previews never render HTML/SVG as documents; SVG and text show as plain text, PDFs via pdf.js.
 - e2e runs against `vite preview` (production build, real CSP).
+
+## Phase 3 carriers
+- Cards = full shuffle of deck one (52! ≈ 2^225.6) + first 12 cards of deck two (≈ 2^66.2), Lehmer-coded. A repeated card in one deck points at the typo without brute force.
+- Cube = 81 moves of canonical notation (no repeated face; opposite faces only in U→D, L→R, F→B order). 18·12^80 > 2^288, so the length is fixed. Animation uses an own sticker model in SVG, not cubing.js (its GPL/MPL dual license and size weren't worth it for an isometric view).
+- Melody = 16 C-major pentatonic pitches × 4 lengths = 6 bits/note, 48 notes. WAV carries a private `mrge` RIFF chunk with the key packet for an exact read; without it (re-encoded audio) the decoder segments notes on the 40 ms gaps and finds pitch with Goertzel filters. Other formats go through the browser's own audio decoder. MIDI export too.
+- I Ching = 48 hexagrams in King Wen = Unicode order; the receiver also accepts hexagram numbers. Lines are drawn as SVG, so a missing font doesn't matter for the picture.
+- DNA = 144 bases, 2 bits each, shown in groups of 12; U is read as T.

@@ -7,3 +7,6 @@ dist/
 playwright-report/
 test-results/
 coverage/
+.playwright-mcp/
+.wrangler/
+e2e-artifacts/

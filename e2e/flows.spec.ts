@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test'
+import { download, expectUnlocked, finishLock, guardNetwork, pieceText, receive, shot, startSend } from './helpers.ts'
+
+test.describe('Mode A: send securely', () => {
+  for (const m of [
+    { method: 'Chess game', apps: ['WhatsApp', 'Telegram'] },
+    { method: 'Word phrase', apps: ['Email', 'Discord'] },
+    { method: 'Emoji line', apps: ['WhatsApp', 'Instagram'] },
+  ]) {
+    test(`${m.method} key round-trip`, async ({ page }) => {
+      const check = guardNetwork(page)
+      await startSend(page, 'sunset.png', m.apps)
+      await page.getByRole('button', { name: 'Continue' }).click() // mode
+      const pick = page.getByRole('button', { name: new RegExp(`^${m.method}`) })
+      if (await pick.count()) await pick.first().click()
+      await shot(page, `method-${m.method}`)
+      await page.getByRole('button', { name: /^Use / }).click()
+      await finishLock(page)
+      await shot(page, `result-${m.method}`)
+      const vault = await download(page, 0)
+      expect(vault.name).toMatch(/^locked-[0-9a-f]{6}\.mirage$/)
+      const key = await pieceText(page, 1)
+      await receive(page, [vault], [key])
+      await shot(page, `receive-${m.method}`)
+      await expectUnlocked(page, 'sunset.png')
+      await shot(page, `reveal-${m.method}`)
+      check()
+    })
+  }
+
+  test('QR code key round-trip (scanned from the PNG)', async ({ page }) => {
+    await startSend(page, 'sunset.png', ['Drive'])
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: /^Use QR code/ }).click()
+    await finishLock(page)
+    const vault = await download(page, 0)
+    const qr = await download(page, 1)
+    await receive(page, [vault, qr], [])
+    await expectUnlocked(page, 'sunset.png')
+  })
+
+  test('password lock round-trip, wrong password fails', async ({ page }) => {
+    await startSend(page, 'notes.txt', ['Email'])
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: /^Use / }).click()
+    await page.getByRole('radio', { name: 'Password' }).click()
+    await page.getByRole('button', { name: /Make one for me/ }).click()
+    await expect(page.locator('#pw')).toHaveValue(/^[a-z]+(-[a-z]+){4}$/)
+    const pw = await page.locator('#pw').inputValue()
+    expect(pw.split('-')).toHaveLength(5)
+    await page.getByRole('switch', { name: 'Add a note for your friend' }).click()
+    await page.getByRole('textbox', { name: 'Note for your friend' }).fill('see you at 7')
+    await finishLock(page)
+    const vault = await download(page, 0)
+    await receive(page, [vault], [])
+    await page.getByLabel('Password').fill('wrong-password-here')
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    await expect(page.getByRole('alert')).toContainText('password', { timeout: 20_000 })
+    await expectUnlocked(page, 'notes.txt', pw)
+    await expect(page.getByText('see you at 7')).toBeVisible()
+  })
+
+  test('link key opens the receiver with the key filled in', async ({ page }) => {
+    await startSend(page, 'notes.txt', ['Telegram', 'WhatsApp'])
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: /^Use / }).click()
+    await page.getByRole('radio', { name: 'Link' }).click()
+    await finishLock(page)
+    const vault = await download(page, 0)
+    const link = await pieceText(page, 1)
+    expect(link).toContain('/#k=')
+    await page.goto(link.replace(/^https?:\/\/[^/]+/, ''))
+    await expect(page).not.toHaveURL(/#k=/)
+    await page.locator('input[type=file][multiple]').setInputFiles(vault.path)
+    await expectUnlocked(page, 'notes.txt')
+  })
+})
+
+test('receiver points at a typo in the word key', async ({ page }) => {
+  await startSend(page, 'notes.txt', ['Email'])
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: /^Use word phrase/ }).click()
+  await finishLock(page)
+  const vault = await download(page, 0)
+  const words = (await pieceText(page, 1)).split(' ')
+  words[5] = words[5].slice(0, -1) + (words[5].endsWith('a') ? 'e' : 'a')
+  await receive(page, [vault], [words.join(' ')])
+  await expect(page.getByText(/word 6/)).toBeVisible({ timeout: 20_000 })
+})
+
+test('reduced motion still completes the flow', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', acceptDownloads: true, baseURL: 'http://localhost:4173' })
+  const page = await ctx.newPage()
+  await startSend(page, 'notes.txt', ['Email'])
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: /^Use / }).click()
+  await page.getByRole('button', { name: 'Lock it' }).click()
+  await expect(page.getByRole('heading', { name: 'Ready to send.' })).toBeVisible({ timeout: 30_000 })
+  await ctx.close()
+})

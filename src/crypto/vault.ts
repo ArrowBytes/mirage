@@ -18,8 +18,6 @@ import {
   DEFAULT_CHUNK_LOG,
   FIXED_LEN,
   FLAG_PASSWORD,
-  hasMagic,
-  VERSION,
   type Header,
   headerLength,
   type KdfParams,
@@ -28,8 +26,8 @@ import {
   TAG_LEN,
 } from './format'
 
-export const PASSWORD_CARRIER_ID = 255
-export const LINK_CARRIER_ID = 0
+export { PASSWORD_CARRIER_ID, LINK_CARRIER_ID, inspectVault, type VaultInfo } from './format'
+import { inspectVault, PASSWORD_CARRIER_ID } from './format'
 
 export interface VaultMeta {
   name: string
@@ -155,21 +153,6 @@ export async function encryptVault(
   if (read !== total) throw new Error('input changed while reading')
   opts.onProgress?.(1)
   return out
-}
-
-export interface VaultInfo {
-  carrierId: number
-  password: boolean
-  headerLength: number
-}
-
-/** Reads just the header (no key needed). */
-export function inspectVault(firstBytes: Uint8Array): VaultInfo {
-  const b = firstBytes
-  if (b.length >= 6 && !hasMagic(b)) throw new MirageError('not-mirage', 'This is not a Mirage locked file.')
-  if (b.length < FIXED_LEN) throw new MirageError(hasMagic(b) ? 'damaged' : 'not-mirage', hasMagic(b) ? 'This locked file is cut short.' : 'This is not a Mirage locked file.')
-  if (b[6] !== VERSION || b[7] & ~FLAG_PASSWORD) throw new MirageError('unsupported', 'This was made by a newer version of Mirage.')
-  return { carrierId: b[8], password: !!(b[7] & FLAG_PASSWORD), headerLength: headerLength(b[7]) }
 }
 
 export interface OpenedVault {

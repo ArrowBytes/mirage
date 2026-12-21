@@ -49,7 +49,7 @@ describe('vault', () => {
   it('round-trips a Blob input', async () => {
     const data = randomBytes(300_000)
     const key = newFileKey()
-    const parts = await encryptVault(new Blob([data]), meta(data.length), { kind: 'key', fileKey: key, carrierId: 1 })
+    const parts = await encryptVault(new Blob([data as BlobPart]), meta(data.length), { kind: 'key', fileKey: key, carrierId: 1 })
     const out = await decryptVault(new Blob(parts as BlobPart[]), { fileKey: key })
     expect(concat(out.parts)).toEqual(data)
   })

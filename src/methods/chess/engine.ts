@@ -26,6 +26,10 @@ export interface PlayedMove {
   from: string
   to: string
   captured?: string
+  promotion?: string
+  flags: string
+  color: 'w' | 'b'
+  piece: string
   check: boolean
   fenAfter: string
 }
@@ -40,7 +44,7 @@ export function bytesToGame(data: Uint8Array): PlayedMove[] {
     if (c.length === 0) throw new Error('dead position') // practically impossible; callers regenerate the key
     const m = c[r.next(c.length)]
     const done = game.move({ from: m.from, to: m.to, promotion: m.promotion })
-    played.push({ san: done.san, from: done.from, to: done.to, captured: done.captured, check: game.isCheck(), fenAfter: game.fen() })
+    played.push({ san: done.san, from: done.from, to: done.to, captured: done.captured, promotion: done.promotion, flags: done.flags, color: done.color, piece: done.piece, check: game.isCheck(), fenAfter: game.fen() })
   }
   return played
 }
@@ -129,6 +133,4 @@ export function parsePgn(text: string): ParsedPgn[] {
   return games.filter((g) => g.sans.length > 0 || Object.keys(g.headers).length > 0)
 }
 
-export function looksLikePgn(text: string): boolean {
-  return /\b1\.\s*(?:[a-h][1-8]|[NBRQK][a-h1-8x]|O-O)/.test(text) || /^\[Event /m.test(text)
-}
+export { looksLikePgn } from './sniff'

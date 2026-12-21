@@ -13,7 +13,7 @@ export const codec: KeyCarrierCodec = {
       moves.map((m) => m.san),
       HEADERS,
     )
-    return { text: pgn, files: [{ name: 'game.pgn', type: 'application/x-chess-pgn', data: utf8(pgn) }], display: { moves } }
+    return { text: pgn.split('\n\n')[1].trim(), files: [{ name: 'game.pgn', type: 'application/x-chess-pgn', data: utf8(pgn) }], display: { moves } }
   },
   decode(input: ReceivedInput) {
     const text = input.kind === 'text' ? input.text : new TextDecoder().decode(input.bytes)

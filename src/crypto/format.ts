@@ -1,3 +1,4 @@
+import { MirageError } from '../lib/errors'
 /**
  * Mirage vault header (format v1). See FORMAT.md.
  *
@@ -136,3 +137,22 @@ export function chunkNonce(counter: number, last: boolean): Uint8Array {
   n[23] = last ? 1 : 0
   return n
 }
+
+export const PASSWORD_CARRIER_ID = 255
+export const LINK_CARRIER_ID = 0
+
+export interface VaultInfo {
+  carrierId: number
+  password: boolean
+  headerLength: number
+}
+
+/** Reads just the header (no key needed). */
+export function inspectVault(firstBytes: Uint8Array): VaultInfo {
+  const b = firstBytes
+  if (b.length >= 6 && !hasMagic(b)) throw new MirageError('not-mirage', 'This is not a Mirage locked file.')
+  if (b.length < FIXED_LEN) throw new MirageError(hasMagic(b) ? 'damaged' : 'not-mirage', hasMagic(b) ? 'This locked file is cut short.' : 'This is not a Mirage locked file.')
+  if (b[6] !== VERSION || b[7] & ~FLAG_PASSWORD) throw new MirageError('unsupported', 'This was made by a newer version of Mirage.')
+  return { carrierId: b[8], password: !!(b[7] & FLAG_PASSWORD), headerLength: headerLength(b[7]) }
+}
+

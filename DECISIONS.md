@@ -28,3 +28,11 @@ One line each: what and why.
 ## Graphics
 - Mercury droplet = hand-written raymarched SDF shader in raw WebGL2 (not three.js) — one full-screen pass, tiny bundle, full control over the morph targets; HDRI sampled as an equirect texture for real reflections.
 - Mirage transition = SVG `feTurbulence` + `feDisplacementMap` animated over the outgoing screen — real displacement of real DOM, no screenshots needed.
+
+## UI
+- Chess key's copyable text is the move list only (≈400 chars, fits Discord/Instagram); the `.pgn` download keeps standard headers.
+- Vault download names are random (`locked-3f9a1c.mirage`) so the original filename never leaks to the chat app.
+- Key link removes `#k=` from the address bar and history as soon as it's read.
+- The mercury switches to a static render on software/weak GPUs (detected by renderer string, then by frame times) and only shades a scissor box around itself.
+- Unlocked previews never render HTML/SVG as documents; SVG and text show as plain text, PDFs via pdf.js.
+- e2e runs against `vite preview` (production build, real CSP).

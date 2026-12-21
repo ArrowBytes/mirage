@@ -104,6 +104,8 @@ export interface MethodDef {
   estimate?(vaultBytes: number): { outputBytes: number; seconds: number }
   /** Transforms: hard limit on vault size (bytes) with default options. */
   maxVault?: number
+  /** Browser-only post-processing of the output (e.g. render a PNG). */
+  finalize?(output: CarrierOutput): Promise<CarrierOutput>
   /** Transforms: needs a cover chosen by the sender. */
   cover?: 'image' | 'audio' | 'text'
 }

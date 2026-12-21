@@ -43,3 +43,17 @@ One line each: what and why.
 - Melody = 16 C-major pentatonic pitches × 4 lengths = 6 bits/note, 48 notes. WAV carries a private `mrge` RIFF chunk with the key packet for an exact read; without it (re-encoded audio) the decoder segments notes on the 40 ms gaps and finds pitch with Goertzel filters. Other formats go through the browser's own audio decoder. MIDI export too.
 - I Ching = 48 hexagrams in King Wen = Unicode order; the receiver also accepts hexagram numbers. Lines are drawn as SVG, so a missing font doesn't matter for the picture.
 - DNA = 144 bases, 2 bits each, shown in groups of 12; U is read as T.
+
+## Phase 4 transforms
+- Every transform stores `u32 length ‖ vault`; a wrong guess is rejected by the vault's magic, so the receiver can try each transform in turn without false positives.
+- Own PNG encoder/decoder on fflate (8-bit RGB/RGBA, all five filters on read) so pixels are exact; the browser canvas would premultiply alpha and lose low bits.
+- Photo: 2 LSB per R/G/B (6 bits/px). The sender's photo is decoded and scaled on the page (canvas), then sent to the worker as raw RGBA; it is upscaled if needed to fit the data, max 4096 px a side. Without a photo, a procedural desert-at-dusk picture is used. Output name looks like a camera file (`IMG_1234.png`).
+- Noise art: top nibble art, low nibble data (12 bits/px), at least 720×720.
+- Song: 16-bit stereo 44.1 kHz WAV, 2 LSB per sample (~22 KB/s), generated ambient A-minor pad (12 s minimum), or the sender's audio decoded by the browser and looped. Capped at 4 MB to keep WAVs reasonable.
+- Chess games: 32-byte blocks with a leading 0x01 (never a zero-length game), one game each, ordered by the Round tag. Capped at 8 KB because chess.js move generation is ~0.1 s per game.
+- Invisible text: one variation selector (VS1–VS256) per byte, tucked after the first letter of the cover message. Byte-per-char beats 2-bit zero-width schemes by 4×. Compatibility is marked honestly: not every app keeps them.
+- Glyph text: 14 bits per character from U+4E00, all within CJK Unified Ideographs.
+- Twin shares: one-time-pad XOR split; each share carries a magic, an 8-byte pair id and its index. The receiver shows "one of two halves" until the second arrives, then joins them.
+- Spreadsheet: 7 bytes per CSV row (description index, amount in cents, 4-byte invoice ref). Dates/categories are decoration. Warns not to re-save in Excel.
+- FASTA: 2 bits per base, 60 per line. Whole-file melody: MIDI with the Melody alphabet (6 bits/note), capped at 32 KB.
+- Spectrogram: not built. Making a picture appear in the spectrogram while also reliably decoding data needs careful FSK tuning that I couldn't verify well in the time; it's listed under open issues rather than shipped half-working.

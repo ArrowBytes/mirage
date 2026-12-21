@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { download, expectUnlocked, finishLock, guardNetwork, pieceText, receive, shot, startSend } from './helpers.ts'
+import { FIX, download, expectUnlocked, finishLock, guardNetwork, pieceText, receive, shot, startSend } from './helpers.ts'
 
 test.describe('Mode A: send securely', () => {
   for (const m of [
@@ -125,4 +125,57 @@ test('reduced motion still completes the flow', async ({ browser }) => {
   await page.getByRole('button', { name: 'Lock it' }).click()
   await expect(page.getByRole('heading', { name: 'Ready to send.' })).toBeVisible({ timeout: 30_000 })
   await ctx.close()
+})
+
+test.describe('Mode B: transform the whole file', () => {
+  for (const m of [
+    { method: 'Hidden in a photo', id: 'photo', out: 'file' },
+    { method: 'Noise art', id: 'noise', out: 'file' },
+    { method: 'Hidden in a song', id: 'song', out: 'file' },
+    { method: 'Chess games', id: 'games', out: 'file' },
+    { method: 'Invisible text', id: 'invisible', out: 'text' },
+    { method: 'Glyph text', id: 'glyph', out: 'text' },
+    { method: 'Twin shares', id: 'twin', out: 'twin' },
+    { method: 'Expenses spreadsheet', id: 'sheet', out: 'file' },
+    { method: 'DNA sequence file', id: 'fasta', out: 'file' },
+    { method: 'Whole-file melody', id: 'tune', out: 'file' },
+  ]) {
+    test(`${m.method} round-trip`, async ({ page }) => {
+      const check = guardNetwork(page)
+      await startSend(page, 'notes.txt', ['Email', 'WhatsApp'])
+      await page.getByRole('button', { name: /^Transform it/ }).click()
+      await page.getByRole('button', { name: 'Continue' }).click()
+      await page.getByRole('button', { name: 'See all methods' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${m.method}`) }).click()
+      await page.getByRole('button', { name: /^Use / }).click()
+      await shot(page, `lock-${m.id}`)
+      await finishLock(page)
+      await shot(page, `result-${m.id}`)
+      const key = await pieceText(page, 1)
+      const files = []
+      const texts = [key]
+      if (m.out === 'twin') files.push(await download(page, 0, /part-1/), await download(page, 0, /part-2/))
+      else if (m.out === 'file') files.push(await download(page, 0))
+      else texts.unshift(await pieceText(page, 0))
+      await receive(page, files, texts)
+      await expectUnlocked(page, 'notes.txt')
+      check()
+    })
+  }
+})
+
+test('photo transform with your own cover photo', async ({ page }) => {
+  await startSend(page, 'notes.txt', ['Drive'])
+  await page.getByRole('button', { name: /^Transform it/ }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'See all methods' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Hidden in a photo/ }).click()
+  await page.getByRole('button', { name: /^Use / }).click()
+  await page.locator('input[type=file][accept="image/*"]').setInputFiles(FIX('sunset.png'))
+  await expect(page.getByText('sunset.png')).toBeVisible()
+  await finishLock(page)
+  const photo = await download(page, 0)
+  expect(photo.name).toMatch(/^IMG_\d{4}\.png$/)
+  await receive(page, [photo], [await pieceText(page, 1)])
+  await expectUnlocked(page, 'notes.txt')
 })

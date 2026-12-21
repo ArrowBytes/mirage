@@ -329,6 +329,50 @@ function Gallery({ open, onOpenChange, pool, cfg, onPick }: { open: boolean; onO
 
 /* ---------------------------------------------------------------- Lock */
 
+const COVER_COPY = {
+  image: { label: 'Cover photo', choose: 'Choose a photo', accept: 'image/*', none: 'No photo chosen: Mirage will make a desert-at-dusk picture.' },
+  audio: { label: 'Music', choose: 'Choose a song', accept: 'audio/*', none: 'No song chosen: Mirage will make a calm ambient track.' },
+}
+
+function CoverPicker({ kind, cfg, set }: { kind: 'image' | 'audio' | 'text'; cfg: SendConfig; set: StepProps['set'] }) {
+  if (kind === 'text') {
+    return (
+      <label className="block">
+        <span className="mb-3 block text-[13px] text-text-2">The message people will see</span>
+        <input
+          value={cfg.coverText ?? ''}
+          onChange={(e) => set({ coverText: e.target.value })}
+          maxLength={200}
+          placeholder="Sounds good, see you then."
+          className="well min-h-12 w-full px-4 text-[15px] outline-none"
+        />
+      </label>
+    )
+  }
+  const c = COVER_COPY[kind]
+  return (
+    <div>
+      <p className="mb-3 text-[13px] text-text-2">{c.label}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="btn btn-metal min-h-11 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-irid-3">
+          {cfg.cover ? 'Choose another' : c.choose}
+          <input type="file" accept={c.accept} className="sr-only" onChange={(e) => set({ cover: e.target.files?.[0] })} />
+        </label>
+        {cfg.cover ? (
+          <>
+            <span className="min-w-0 truncate text-[14px]">{cfg.cover.name}</span>
+            <button className="btn btn-ghost min-h-11" onClick={() => set({ cover: undefined })}>
+              Use a generated one
+            </button>
+          </>
+        ) : (
+          <span className="text-[14px] text-text-2">{c.none}</span>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function LockStep({ cfg, set, next }: StepProps) {
   const [show, setShow] = useState(false)
   const [strength, setStrength] = useState<Strength | null>(null)
@@ -350,6 +394,7 @@ export function LockStep({ cfg, set, next }: StepProps) {
     <div>
       <StepHead title="Choose the lock." />
       <div className="max-w-[720px] space-y-8">
+        {cfg.mode === 'transform' && chosen?.cover && <CoverPicker kind={chosen.cover} cfg={cfg} set={set} />}
         <div>
           <Segmented<KeyStyle>
             label="Key style"

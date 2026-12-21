@@ -14,7 +14,7 @@ import { keyCarriers } from '../../methods/registry'
 import type { MethodDef } from '../../methods/types'
 import { ensure, play } from '../../sound'
 import { progressProxy, unwrap, worker } from '../../workers/client'
-import { type Detected, detect, toInput } from './detect'
+import { type Detected, detect, joinParts, toInput } from './detect'
 import { Preview } from './Preview'
 
 interface Item {
@@ -35,6 +35,7 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
   const [opened, setOpened] = useState<{ meta: StoredMeta; blob: Blob } | null>(null)
   const [over, setOver] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const partsRef = useRef<{ id: number; d: Detected }[]>([])
 
   const add = useCallback(async (inputs: (File | string)[]) => {
     void ensure()
@@ -43,8 +44,22 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
       const label = typeof x === 'string' ? 'Pasted text' : x.name
       setItems((it) => [...it, { id, label, d: null }])
       const input = typeof x === 'string' ? ({ kind: 'text', text: x } as const) : await toInput(x)
-      const d = await detect(input)
-      if (d.kind === 'vault' || d.kind === 'key') {
+      let d = await detect(input)
+      if (d.kind === 'part') {
+        const part = d
+        const same = partsRef.current.filter((p) => p.d.kind === 'part' && p.d.method.id === part.method.id)
+        partsRef.current.push({ id, d: part })
+        if (same.length) {
+          const joined = await joinParts(part.method, [...same, { id, d: part }].map((p) => (p.d as Extract<Detected, { kind: 'part' }>).input))
+          if (joined) {
+            const drop = new Set(same.map((p) => p.id))
+            partsRef.current = partsRef.current.filter((p) => !drop.has(p.id) && p.id !== id)
+            setItems((it) => it.filter((i) => !drop.has(i.id)))
+            d = joined
+          }
+        }
+      }
+      if (d.kind === 'vault' || d.kind === 'key' || d.kind === 'part') {
         play('swallow')
         mercury.pulse()
       } else play('error')
@@ -99,7 +114,8 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
     setError(isMirageError(lastErr) ? (lastErr.code === 'wrong-key' && !needPassword ? 'That key doesn’t open this file. Check you have the key that came with it.' : lastErr.message) : 'Something went wrong while unlocking.')
   }
 
-  const missing = !vault ? (keys.length ? 'Got the key. Now add the locked file.' : null) : needPassword ? 'This file is locked with a password. Type it below.' : keys.length === 0 ? `Got the locked file. Now add the key: it was sent as ${vault.carrier?.noun ?? 'a key link'}.` : null
+  const waitingPart = items.find((i) => i.d?.kind === 'part')
+  const missing = !vault ? (waitingPart ? 'Got one half. Add the other half your friend sent.' : keys.length ? 'Got the key. Now add the locked file.' : null) : needPassword ? 'This file is locked with a password. Type it below.' : keys.length === 0 ? `Got the locked file. Now add the key: it was sent as ${vault.carrier?.noun ?? 'a key link'}.` : null
 
   return (
     <main className="mx-auto w-full max-w-[1240px] px-5 pb-20 pt-6 sm:px-10 sm:pt-10">
@@ -208,10 +224,10 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
 
 function ItemRow({ item, onRemove }: { item: Item; onRemove: () => void }) {
   const d = item.d
-  const good = d?.kind === 'vault' || d?.kind === 'key'
+  const good = d?.kind === 'vault' || d?.kind === 'key' || d?.kind === 'part'
   const icon = !d ? <Loader2 size={18} className="animate-spin text-text-2" /> : good ? <Check size={18} className="text-ok" /> : <CircleAlert size={18} className={d.kind === 'typo' ? 'text-amber' : 'text-danger'} />
-  const title = !d ? 'Looking…' : d.kind === 'vault' ? 'Locked file' : d.kind === 'key' ? d.label : d.kind === 'typo' ? `Key (${d.method.name.toLowerCase()}) with a mistake` : 'Not recognised'
-  const sub = !d ? item.label : d.kind === 'vault' ? `${d.label} · ${formatBytes(d.blob.size)}` : d.kind === 'key' ? 'Ready' : d.kind === 'typo' ? d.error.message : d.reason
+  const title = !d ? 'Looking…' : d.kind === 'vault' ? 'Locked file' : d.kind === 'key' ? d.label : d.kind === 'typo' ? `Key (${d.method.name.toLowerCase()}) with a mistake` : d.kind === 'part' ? `One of ${d.method.noun}` : 'Not recognised'
+  const sub = !d ? item.label : d.kind === 'vault' ? `${d.label} · ${formatBytes(d.blob.size)}` : d.kind === 'key' ? 'Ready' : d.kind === 'typo' ? d.error.message : d.kind === 'part' ? 'Add the other one too.' : d.reason
   return (
     <li className="panel flex items-start gap-3 rounded-[18px] p-4">
       <span className="mt-0.5">{icon}</span>

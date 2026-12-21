@@ -116,8 +116,9 @@ function PieceCard({ piece, n }: { piece: Piece; n: number }) {
   const share = canShareFiles()
   const [imgUrl, setImgUrl] = useState<string | null>(null)
   useEffect(() => {
-    if (piece.sendAs !== 'image' || !files[0]) return
-    const u = URL.createObjectURL(files[0].blob)
+    const f = piece.sendAs === 'image' ? files[0] : piece.id === 'disguise' ? files.find((x) => x.blob.type.startsWith('image/')) : undefined
+    if (!f) return
+    const u = URL.createObjectURL(f.blob)
     setImgUrl(u)
     return () => URL.revokeObjectURL(u)
   }, [piece, files])
@@ -143,7 +144,7 @@ function PieceCard({ piece, n }: { piece: Piece; n: number }) {
         </div>
       </div>
 
-      {imgUrl && <img src={imgUrl} alt={`Your ${piece.title.toLowerCase()} as an image`} className="mt-5 w-40 rounded-[14px]" />}
+      {imgUrl && <img src={imgUrl} alt={`Your ${piece.title.toLowerCase()} as an image`} className={cx('mt-5 rounded-[14px]', piece.id === 'disguise' ? 'max-h-64 w-auto max-w-full' : 'w-40')} />}
       {audioUrl && <audio controls src={audioUrl} className="mt-5 w-full" aria-label="Listen to the melody" />}
       {piece.text && piece.sendAs === 'text' && (
         <pre className={cx('well mt-5 max-h-44 overflow-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[14px] p-4 leading-relaxed text-text', piece.method?.id === 'emoji' ? 'font-sans text-[24px] tracking-[0.12em]' : piece.method?.id === 'iching' ? 'font-sans text-[24px] tracking-[0.08em]' : piece.method?.id === 'cards' ? 'font-sans text-[15px]' : piece.method?.id === 'words' ? 'font-sans text-[15.5px]' : 'mono text-[12.5px]')}>

@@ -11,6 +11,7 @@ export type Detected =
   | { kind: 'vault'; blob: Blob; info: VaultInfo; label: string; carrier?: MethodDef }
   | { kind: 'key'; key: Uint8Array; method: MethodDef | null; label: string }
   | { kind: 'typo'; method: MethodDef; error: MirageError; input: ReceivedInput; label: string }
+  | { kind: 'part'; method: MethodDef; input: ReceivedInput; label: string }
   | { kind: 'unknown'; label: string; reason: string }
 
 export async function toInput(f: File): Promise<ReceivedInput> {
@@ -41,7 +42,8 @@ export async function detect(input: ReceivedInput, onProgress?: (f: number) => v
       const head = new Uint8Array(await blob.slice(0, 140).arrayBuffer())
       return vaultDetected(blob, head, `${label} (${t.name.toLowerCase()})`)
     } catch (e) {
-      if (isMirageError(e) && (e.code === 'not-mirage' || e.code === 'missing-piece')) continue
+      if (isMirageError(e) && e.code === 'missing-piece') return { kind: 'part', method: t, input, label }
+      if (isMirageError(e) && e.code === 'not-mirage') continue
       if (isMirageError(e)) return { kind: 'unknown', label, reason: e.message }
     }
   }
@@ -72,3 +74,15 @@ export async function detect(input: ReceivedInput, onProgress?: (f: number) => v
 }
 
 export { MirageError }
+
+/** Decodes a disguise that came in several pieces (twin shares) once enough have arrived. */
+export async function joinParts(method: MethodDef, inputs: ReceivedInput[], onProgress?: (f: number) => void): Promise<Detected | null> {
+  try {
+    const blob = await unwrap(worker().transformDecode(method.id, inputs, progressProxy((f) => onProgress?.(f))))
+    const head = new Uint8Array(await blob.slice(0, 140).arrayBuffer())
+    return vaultDetected(blob, head, `${method.name} (joined)`)
+  } catch (e) {
+    if (isMirageError(e) && e.code === 'missing-piece') return null
+    return { kind: 'unknown', label: method.name, reason: isMirageError(e) ? e.message : 'These pieces don’t fit together.' }
+  }
+}

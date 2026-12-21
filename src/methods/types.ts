@@ -38,6 +38,10 @@ export interface TransformOpts {
   cover?: OutFile
   coverText?: string
   fileName: string
+  /** Decoded cover picture (RGBA), already scaled by the page to fit the data. */
+  pixels?: { width: number; height: number; data: Uint8Array }
+  /** Decoded cover audio, one Float32Array per channel. */
+  audio?: { rate: number; channels: Float32Array[] }
 }
 
 export interface TransformCodec {

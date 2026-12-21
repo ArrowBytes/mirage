@@ -94,8 +94,10 @@ export async function runJob(c: SendConfig, onProgress: (phase: Phase, f: number
   } else {
     const t = byId(c.methodId)!
     onProgress('encode', 0)
-    const cover = c.cover ? { name: c.cover.name, type: c.cover.type, data: new Uint8Array(await c.cover.arrayBuffer()) } : undefined
-    const out = await unwrap(w.transformEncode(t.id, vault, { cover, coverText: c.coverText, fileName: c.meta.name }, progressProxy((f) => onProgress('encode', f))))
+    const { prepareAudio, prepareImage } = await import('../../methods/shared/cover')
+    const pixels = t.cover === 'image' && c.cover ? await prepareImage(c.cover, vault.size) : undefined
+    const audio = t.cover === 'audio' && c.cover ? await prepareAudio(c.cover) : undefined
+    const out = await unwrap(w.transformEncode(t.id, vault, { pixels, audio, coverText: t.cover === 'text' ? c.coverText : undefined, fileName: c.meta.name }, progressProxy((f) => onProgress('encode', f))))
     const done = t.finalize ? await t.finalize(out) : out
     animMethod = t
     animOutput = done

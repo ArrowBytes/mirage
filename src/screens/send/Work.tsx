@@ -62,7 +62,7 @@ export function WorkStep({ cfg, onDone, onError }: { cfg: SendConfig; onDone: (r
       <div>
         <h2 className="text-[clamp(26px,3.6vw,38px)] font-semibold leading-tight tracking-[-0.02em]">{result ? 'Locked.' : 'Locking…'}</h2>
         <p className="mt-2 text-[15px] text-text-2" aria-live="polite">
-          {result ? (result.animMethod ? `Your key, as ${result.animMethod.noun}.` : 'Sealed with your key.') : PHASE_LABEL[phase]}
+          {result ? (result.animMethod ? `${cfg.mode === 'transform' ? 'Your file' : 'Your key'}, as ${result.animMethod.noun}.` : 'Sealed with your key.') : PHASE_LABEL[phase]}
         </p>
         <div className="relative mt-8 aspect-square w-full max-w-[320px]">
           <MercuryAnchor className="absolute inset-0" shape={shape} scale={shape === 'helix' || shape === 'deck' ? 0.72 : 0.9} irid={0.35 + prog * 0.5} progress={prog} />

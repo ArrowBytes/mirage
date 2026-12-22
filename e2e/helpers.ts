@@ -14,7 +14,8 @@ export function guardNetwork(page: Page) {
   const external: string[] = []
   page.on('request', (r) => {
     const u = new URL(r.url())
-    if (!['localhost', '127.0.0.1'].includes(u.hostname) && !['blob:', 'data:'].includes(u.protocol)) external.push(r.url())
+    const own = ['localhost', '127.0.0.1', process.env.BASE_URL && new URL(process.env.BASE_URL).hostname]
+    if (!own.includes(u.hostname) && !['blob:', 'data:'].includes(u.protocol)) external.push(r.url())
   })
   return () => expect(external, 'no third-party requests').toEqual([])
 }

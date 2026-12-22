@@ -117,7 +117,7 @@ test('receiver points at a typo in the word key', async ({ page }) => {
 })
 
 test('reduced motion still completes the flow', async ({ browser }) => {
-  const ctx = await browser.newContext({ reducedMotion: 'reduce', acceptDownloads: true, baseURL: 'http://localhost:4173' })
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', acceptDownloads: true, baseURL: process.env.BASE_URL ?? 'http://localhost:4173' })
   const page = await ctx.newPage()
   await startSend(page, 'notes.txt', ['Email'])
   await page.getByRole('button', { name: 'Continue' }).click()

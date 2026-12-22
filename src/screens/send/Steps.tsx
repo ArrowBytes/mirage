@@ -464,7 +464,7 @@ export function LockStep({ cfg, set, next }: StepProps) {
               Password
             </label>
             <div className="flex flex-wrap gap-2">
-              <div className="well flex min-w-0 flex-1 items-center gap-2 pl-4 pr-1">
+              <div className="well flex min-w-0 flex-[1_1_100%] items-center gap-2 pl-4 pr-1 sm:flex-1">
                 <Lock size={16} className="shrink-0 text-text-3" aria-hidden="true" />
                 <input
                   id="pw"

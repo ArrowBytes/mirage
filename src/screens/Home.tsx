@@ -75,7 +75,7 @@ export function Home({ onFile, onReceive }: { onFile: (f: File) => void; onRecei
           <div className="well absolute left-1/2 top-[42%] aspect-square h-[58%] -translate-x-1/2 -translate-y-1/2 rounded-full lg:top-[44%] lg:h-auto lg:w-[64%]" />
           <MercuryAnchor className="absolute left-1/2 top-[42%] aspect-square h-[58%] -translate-x-1/2 -translate-y-1/2 lg:top-[44%] lg:h-auto lg:w-[64%]" shape="drop" scale={over ? 0.86 : 0.74} irid={over ? 0.6 : 0} />
           <p className="relative text-center text-[17px] font-semibold sm:text-[19px] tracking-[-0.005em]">{over ? 'Let go to lock it' : 'Drop anything to lock it'}</p>
-          <p className="relative mt-0.5 text-center text-[13.5px] text-text-2 sm:mt-1 sm:text-[14px]">or tap to choose a file</p>
+          <p className="relative mt-0.5 text-center text-[13.5px] text-text-2 sm:mt-1 sm:text-[14px]"><span className="lg:hidden">or tap to choose a file</span><span className="hidden lg:inline">or click to choose a file</span></p>
           {cursor && (
             <span aria-hidden="true" className="pointer-events-none absolute z-40 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 mix-blend-difference shadow-[0_0_0_1px_rgba(0,0,0,.4)]" style={{ left: cursor.x, top: cursor.y }} />
           )}

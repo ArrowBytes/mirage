@@ -250,7 +250,8 @@ function StaticMercury() {
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [])
-  if (!box) return null
+  // A hidden anchor has a zero-size box: draw nothing (its shadow alone left a speck on screen).
+  if (!box || box.width < 2 || box.height < 2) return null
   const r = (Math.min(box.width, box.height) / 2) * mercury.get().scale * 0.82
   return (
     <div

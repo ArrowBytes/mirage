@@ -28,7 +28,7 @@ export function Preview({ blob, meta, category }: { blob: Blob; meta: StoredMeta
   }, [blob, meta, category])
   const frame = 'panel overflow-hidden rounded-[26px]'
   if (!url) return null
-  if (category === 'image' && !/svg/i.test(meta.type)) return <div className={`${frame} grid place-items-center p-3`}><img src={url} alt={meta.name} className="max-h-[70vh] w-auto max-w-full rounded-[18px] object-contain" /></div>
+  if (category === 'image' && !/svg/i.test(meta.type)) return <div className={`${frame} grid place-items-center p-3`}><img src={url} alt={meta.name} className="max-h-[min(70vh,560px)] min-h-[160px] w-auto min-w-[160px] max-w-full rounded-[18px] object-contain max-sm:max-h-[38vh]" /></div>
   if (category === 'video') return <div className={`${frame} p-3`}><video src={url} controls playsInline className="max-h-[70vh] w-full rounded-[18px] bg-black" /></div>
   if (category === 'audio') return <div className={`${frame} p-8`}><audio src={url} controls className="w-full" /></div>
   if (category === 'pdf') return <PdfPreview blob={blob} />

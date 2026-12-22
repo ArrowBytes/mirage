@@ -116,6 +116,30 @@ test('receiver points at a typo in the word key', async ({ page }) => {
   await expect(page.getByText(/word 6/)).toBeVisible({ timeout: 20_000 })
 })
 
+test('receiver asks only for the piece still missing, and clears old mistakes', async ({ page }) => {
+  await startSend(page, 'notes.txt', ['Email'])
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: /^Use word phrase/ }).click()
+  await finishLock(page)
+  const vault = await download(page, 0)
+  const words = await pieceText(page, 1)
+  await receive(page, [vault], [])
+  // After the file: no file drop zone, just the key.
+  await expect(page.getByRole('heading', { name: 'Now add the key.' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Choose files|Choose the locked file/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Unlock' })).toHaveCount(0)
+  await page.locator('#paste').fill('hello there')
+  await page.getByRole('button', { name: 'Add text' }).click()
+  await expect(page.getByRole('alert')).toContainText('didn’t recognise')
+  await page.locator('#paste').fill(words)
+  await page.getByRole('button', { name: 'Add text' }).click()
+  // Both pieces in: inputs and the old error are gone, Unlock is the one action.
+  await expect(page.getByRole('heading', { name: 'Ready to unlock.' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.locator('#paste')).toHaveCount(0)
+  await expectUnlocked(page, 'notes.txt')
+})
+
 test('reduced motion still completes the flow', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce', acceptDownloads: true, baseURL: process.env.BASE_URL ?? 'http://localhost:4173' })
   const page = await ctx.newPage()

@@ -82,6 +82,15 @@ body {
   border-radius: 10px;
 }
 
+/* A text field inside a well shows focus on the whole well, not as a box inside it. */
+.well > input:focus-visible {
+  outline: none;
+}
+.well:has(> input:focus-visible) {
+  outline: 2px solid var(--color-irid-3);
+  outline-offset: 2px;
+}
+
 @layer components {
 /* ---------- Surfaces ---------- */
 

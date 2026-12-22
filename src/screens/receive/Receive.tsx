@@ -34,6 +34,7 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
   const [error, setError] = useState<string | null>(null)
   const [opened, setOpened] = useState<{ meta: StoredMeta; blob: Blob } | null>(null)
   const [over, setOver] = useState(false)
+  const [byHand, setByHand] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const partsRef = useRef<{ id: number; d: Detected }[]>([])
 
@@ -59,11 +60,15 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
           }
         }
       }
-      if (d.kind === 'vault' || d.kind === 'key' || d.kind === 'part') {
+      const good = d.kind === 'vault' || d.kind === 'key' || d.kind === 'part'
+      if (good) {
         play('swallow')
         mercury.pulse()
       } else play('error')
-      setItems((it) => it.map((i) => (i.id === id ? { ...i, d } : i)))
+      const done = d
+      // Something that worked replaces earlier "not recognised" or mistyped attempts.
+      setItems((it) => it.filter((i) => !good || i.id === id || !(i.d?.kind === 'unknown' || i.d?.kind === 'typo')).map((i) => (i.id === id ? { ...i, d: done } : i)))
+      if (good) setError(null)
     }
   }, [])
 
@@ -114,90 +119,178 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
     setError(isMirageError(lastErr) ? (lastErr.code === 'wrong-key' && !needPassword ? 'That key doesn’t open this file. Check you have the key that came with it.' : lastErr.message) : 'Something went wrong while unlocking.')
   }
 
-  const waitingPart = items.find((i) => i.d?.kind === 'part')
-  const missing = !vault ? (waitingPart ? 'Got one half. Add the other half your friend sent.' : keys.length ? 'Got the key. Now add the locked file.' : null) : needPassword ? 'This file is locked with a password. Type it below.' : keys.length === 0 ? `Got the locked file. Now add the key: it was sent as ${vault.carrier?.noun ?? 'a key link'}.` : null
+  const vaultItem = items.find((i) => i.d?.kind === 'vault')
+  const partItem = items.find((i) => i.d?.kind === 'part')
+  const keyItems = items.filter((i) => i.d?.kind === 'key')
+  const checking = items.filter((i) => !i.d)
+  const problems = items.filter((i) => i.d?.kind === 'unknown' || i.d?.kind === 'typo')
+  const typoForCarrier = typos.find((t) => vault?.carrier && t.method.id === vault.carrier.id)
+  const remove = (id: number) => setItems((x) => x.filter((i) => i.id !== id))
+  const head = !items.length
+    ? { title: 'Drop what you received.', sub: 'Add the locked file and the key your friend sent, in any order. Mirage works out which is which.' }
+    : ready && !needPassword
+      ? { title: 'Ready to unlock.', sub: 'Both pieces are here.' }
+      : needPassword
+        ? { title: 'Type the password.', sub: 'This file is locked with a password. Your friend should have told you it separately.' }
+        : vault
+          ? { title: 'Now add the key.', sub: vault.carrier ? `Your friend sent it as ${vault.carrier.noun}.` : 'Your friend sent it separately: words, emoji, a QR code or a link.' }
+          : partItem
+            ? { title: 'Add the other half.', sub: 'This file was split in two. Add the second half your friend sent.' }
+            : { title: 'Now add the locked file.', sub: keyItems.length ? 'Got the key. Add the file, photo, song or message it opens.' : 'Mirage didn’t recognise that. Add the file or key your friend sent.' }
 
   return (
-    <main className="mx-auto w-full max-w-[1560px] px-5 pb-6 pt-1 sm:px-10 sm:pb-20 sm:pt-10 lg:px-16">
+    <main
+      className="mx-auto w-full max-w-[1560px] px-5 pb-6 pt-1 sm:px-10 sm:pb-20 sm:pt-10 lg:px-16"
+      onDragOver={(e) => stage === 'collect' && (e.preventDefault(), setOver(true))}
+      onDragLeave={(e) => e.currentTarget === e.target && setOver(false)}
+      onDrop={(e) => {
+        if (stage !== 'collect') return
+        e.preventDefault()
+        setOver(false)
+        void add(Array.from(e.dataTransfer.files))
+      }}
+    >
+      <input ref={fileRef} type="file" multiple className="hidden" tabIndex={-1} onChange={(e) => (void add(Array.from(e.target.files ?? [])), (e.target.value = ''))} />
       <MirageStage stepKey={stage}>
         {stage === 'collect' && (
-          <div className="grid gap-4 sm:gap-10 lg:grid-cols-[1.2fr_1fr]">
-            <div>
-              <h2 className="text-[clamp(24px,3.6vw,52px)] font-semibold leading-tight tracking-[-0.02em]">Drop what you received.</h2>
-              <p className="mt-1.5 max-w-[52ch] text-[14px] leading-snug text-text-2 sm:mt-2 sm:text-[15.5px]">Files, pictures or pasted text. Add everything your friend sent; Mirage works out what each piece is.</p>
+          <div className="grid gap-4 sm:gap-10 lg:grid-cols-[minmax(0,1.25fr)_1fr]">
+            <div className="max-w-[720px]">
+              <h2 className="text-[clamp(24px,3.6vw,52px)] font-semibold leading-tight tracking-[-0.02em]">{head.title}</h2>
+              <p className="mt-1.5 max-w-[56ch] text-[14px] leading-snug text-text-2 sm:mt-2 sm:text-[15.5px]">{head.sub}</p>
 
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => fileRef.current?.click()}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), fileRef.current?.click())}
-                onDragOver={(e) => (e.preventDefault(), setOver(true))}
-                onDragLeave={() => setOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  setOver(false)
-                  void add(Array.from(e.dataTransfer.files))
-                }}
-                aria-label="Drop files here, or press Enter to choose"
-                className={cx('well mt-4 flex min-h-[92px] cursor-pointer flex-col items-center justify-center rounded-[20px] p-4 text-center sm:mt-8 sm:min-h-[150px] sm:rounded-[24px] sm:p-6 transition-shadow', over && 'shadow-[inset_0_2px_4px_rgba(0,0,0,.7),0_0_0_1px_rgba(90,216,255,.4)]')}
-              >
-                <p className="text-[16px] font-semibold"><span className="sm:hidden">Tap to choose files</span><span className="hidden sm:inline">Drop files here</span></p>
-                <p className="mt-1 text-[13px] text-text-2 sm:text-[13.5px]"><span className="sm:hidden">the locked file, photo, song…</span><span className="hidden sm:inline">or tap to choose · you can also paste anywhere</span></p>
-                <input ref={fileRef} type="file" multiple className="hidden" tabIndex={-1} onChange={(e) => void add(Array.from(e.target.files ?? []))} />
-              </div>
+              {items.length > 0 && (
+                <ol className="mt-4 space-y-2 sm:mt-7" aria-label="What Mirage has" aria-live="polite">
+                  <Slot
+                    n={1}
+                    title="Locked file"
+                    item={vaultItem ?? partItem}
+                    filledTitle={vaultItem ? 'Locked file' : partItem ? `One of ${(partItem.d as Extract<Detected, { kind: 'part' }>).method.noun}` : ''}
+                    filledSub={vaultItem ? `${(vaultItem.d as Extract<Detected, { kind: 'vault' }>).label} · ${formatBytes((vaultItem.d as Extract<Detected, { kind: 'vault' }>).blob.size)}` : 'Add the other half to finish it.'}
+                    partial={!vaultItem && !!partItem}
+                    emptySub="The file, photo, song or message your friend sent"
+                    onRemove={remove}
+                  />
+                  {needPassword ? (
+                    <Slot n={2} title="Password" emptySub="Type it below" />
+                  ) : keyItems.length ? (
+                    keyItems.map((k, i) => <Slot key={k.id} n={2} title="Key" item={k} filledTitle={i ? 'Another key' : 'Key'} filledSub={`${(k.d as Extract<Detected, { kind: 'key' }>).method?.name ?? 'Key link'} · ready`} onRemove={remove} />)
+                  ) : (
+                    <Slot n={2} title="Key" emptySub={vault?.carrier ? `Sent as ${vault.carrier.noun}` : 'Words, emoji, a QR code, a link…'} />
+                  )}
+                  {checking.map((it) => (
+                    <li key={it.id} className="flex items-center gap-2 px-1 text-[13.5px] text-text-2">
+                      <Loader2 size={15} className="animate-spin" aria-hidden="true" /> Checking {it.label}…
+                    </li>
+                  ))}
+                </ol>
+              )}
 
-              <form
-                className="mt-3 flex items-stretch gap-2 sm:mt-4 sm:block"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (text.trim()) void add([text])
-                  setText('')
-                }}
-              >
-                <label htmlFor="paste" className="sr-only">
-                  Paste text you received
-                </label>
-                <textarea id="paste" value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="…or paste text: the key, a key link, or a disguised message" className="well h-[64px] min-w-0 flex-1 resize-none rounded-[16px] px-3.5 py-2.5 text-[15px] outline-none sm:h-auto sm:w-full sm:rounded-[18px] sm:p-4" />
-                <div className="shrink-0 self-center sm:mt-2">
-                  <MetalButton type="submit" disabled={!text.trim()}>
-                    Add text
-                  </MetalButton>
-                </div>
-              </form>
-            </div>
-
-            <div>
-              <div className="relative mx-auto hidden aspect-square w-[180px] sm:block">
-                <MercuryAnchor className="absolute inset-0" shape={vault?.carrier?.morph ?? 'drop'} scale={0.75} irid={ready ? 0.7 : 0} />
-              </div>
-              <ul className="space-y-2 sm:mt-6 sm:space-y-3" aria-live="polite">
-                {items.map((it) => (
-                  <ItemRow key={it.id} item={it} onRemove={() => setItems((x) => x.filter((i) => i.id !== it.id))} />
-                ))}
-              </ul>
-              {missing && <p className="mt-3 text-[14px] leading-snug sm:mt-5 sm:text-[15px]">{missing}</p>}
-              {vault && !needPassword && keys.length === 0 && vault.carrier?.ReceiverInput && <CarrierInput method={vault.carrier} onSubmit={(t) => add([t])} typo={typos.find((t) => t.method.id === vault.carrier!.id)?.error} />}
-              {typos.map((t, i) => (
-                <TypoHint key={i} t={t} onFix={(s) => add([s])} />
-              ))}
               {needPassword && (
                 <div className="well mt-4 flex items-center gap-2 rounded-[16px] pl-4">
                   <Lock size={16} className="text-text-3" aria-hidden="true" />
-                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ready && unlock()} aria-label="Password" placeholder="Password" autoComplete="off" className="mono h-12 flex-1 bg-transparent text-[15px] outline-none" />
+                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && password && unlock()} aria-label="Password" placeholder="Password" autoComplete="off" autoFocus className="mono h-12 flex-1 bg-transparent text-[15px] outline-none" />
                 </div>
               )}
+
+              {!ready && !needPassword && (
+                <div className="mt-4 sm:mt-6">
+                  {!vault && (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => fileRef.current?.click()}
+                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), fileRef.current?.click())}
+                      aria-label={items.length ? 'Choose the locked file' : 'Choose files, or drop them here'}
+                      className={cx('well flex cursor-pointer flex-col items-center justify-center rounded-[20px] p-4 text-center transition-shadow sm:rounded-[24px] sm:p-6', items.length ? 'min-h-[76px] sm:min-h-[110px]' : 'min-h-[92px] sm:min-h-[150px]', over && 'shadow-[inset_0_2px_4px_rgba(0,0,0,.7),0_0_0_1px_rgba(90,216,255,.4)]')}
+                    >
+                      <p className="text-[16px] font-semibold">
+                        <span className="sm:hidden">{partItem ? 'Choose the other half' : items.length ? 'Choose the locked file' : 'Tap to choose files'}</span>
+                        <span className="hidden sm:inline">{partItem ? 'Drop the other half here' : items.length ? 'Drop the locked file here' : 'Drop files here'}</span>
+                      </p>
+                      <p className="mt-1 text-[13px] text-text-2 sm:text-[13.5px]">
+                        <span className="sm:hidden">{items.length ? 'it may look like a photo, song or other file' : 'the locked file, photo, song…'}</span>
+                        <span className="hidden sm:inline">or click to choose · {items.length ? 'it may look like a photo, song or other file' : 'the locked file, photo, song…'}</span>
+                      </p>
+                    </div>
+                  )}
+                  <form
+                    className={cx('flex items-stretch gap-2', !vault && 'mt-3')}
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      if (text.trim()) void add([text])
+                      setText('')
+                    }}
+                  >
+                    <label htmlFor="paste" className="sr-only">
+                      {vault ? 'Paste the key' : 'Paste text you received'}
+                    </label>
+                    <textarea
+                      id="paste"
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), e.currentTarget.form?.requestSubmit())}
+                      rows={2}
+                      autoFocus={!!vault}
+                      placeholder={vault ? `Paste ${vault.carrier?.noun ?? 'the key or key link'} here` : keyItems.length ? '…or paste a disguised message' : '…or paste text: the key, a key link, or a disguised message'}
+                      className="well h-[64px] min-w-0 flex-1 resize-none rounded-[16px] px-3.5 py-2.5 text-[15px] outline-none sm:h-[76px] sm:rounded-[18px] sm:p-4"
+                    />
+                    <div className="shrink-0 self-center">
+                      <MetalButton type="submit" disabled={!text.trim()} aria-label="Add text">
+                        Add
+                      </MetalButton>
+                    </div>
+                  </form>
+                  {vault && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 text-[13.5px] text-text-2">
+                      {vault.carrier && !vault.carrier.ReceiverInput && <p className="w-full pt-1">{vault.carrier.receiveHint}</p>}
+                      <button type="button" className="min-h-11 px-1 font-semibold text-text underline decoration-white/30 underline-offset-4" onClick={() => fileRef.current?.click()}>
+                        Choose a file instead
+                      </button>
+                      {vault.carrier?.ReceiverInput && (
+                        <>
+                          <button type="button" className="min-h-11 px-1 font-semibold text-text underline decoration-white/30 underline-offset-4" aria-expanded={byHand} onClick={() => setByHand((v) => !v)}>
+                            {byHand ? 'Hide' : 'Type it in by hand'}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {vault?.carrier?.ReceiverInput && byHand && <CarrierInput method={vault.carrier} onSubmit={(t) => add([t])} typo={typoForCarrier?.error} />}
+                </div>
+              )}
+
+              {problems.map((it) => (
+                <Problem key={it.id} item={it} onFix={(s) => add([s])} onDismiss={() => remove(it.id)} />
+              ))}
               {error && (
                 <p role="alert" className="mt-4 rounded-[14px] bg-danger/10 px-4 py-3 text-[14.5px] text-danger">
                   {error}
                 </p>
               )}
-              <div className="mt-4 flex gap-3 sm:mt-6">
-                <ChromeButton onClick={unlock} disabled={!ready}>
-                  <KeyRound size={17} strokeWidth={1.6} /> Unlock
-                </ChromeButton>
-                {!items.length && <MetalButton onClick={onExit}>Lock a file instead</MetalButton>}
-              </div>
+
+              {ready ? (
+                <div className="mt-5 sm:mt-8">
+                  <ChromeButton onClick={unlock} autoFocus={!needPassword}>
+                    <KeyRound size={17} strokeWidth={1.6} /> Unlock
+                  </ChromeButton>
+                </div>
+              ) : (
+                !items.length && (
+                  <p className="mt-5 text-[14px] text-text-2 sm:mt-8">
+                    Want to send a file instead?{' '}
+                    <button type="button" className="min-h-11 px-1 font-semibold text-text underline decoration-white/30 underline-offset-4" onClick={onExit}>
+                      Lock a file
+                    </button>
+                  </p>
+                )
+              )}
             </div>
+
+            <aside className="hidden lg:block">
+              <div className="relative mx-auto aspect-square w-[220px]">
+                <MercuryAnchor className="absolute inset-0" shape={vault?.carrier?.morph ?? 'drop'} scale={0.75} irid={ready ? 0.7 : 0} />
+              </div>
+            </aside>
           </div>
         )}
 
@@ -222,34 +315,56 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
   )
 }
 
-function ItemRow({ item, onRemove }: { item: Item; onRemove: () => void }) {
-  const d = item.d
-  const good = d?.kind === 'vault' || d?.kind === 'key' || d?.kind === 'part'
-  const icon = !d ? <Loader2 size={18} className="animate-spin text-text-2" /> : good ? <Check size={18} className="text-ok" /> : <CircleAlert size={18} className={d.kind === 'typo' ? 'text-amber' : 'text-danger'} />
-  const title = !d ? 'Looking…' : d.kind === 'vault' ? 'Locked file' : d.kind === 'key' ? d.label : d.kind === 'typo' ? `Key (${d.method.name.toLowerCase()}) with a mistake` : d.kind === 'part' ? `One of ${d.method.noun}` : 'Not recognised'
-  const sub = !d ? item.label : d.kind === 'vault' ? `${d.label} · ${formatBytes(d.blob.size)}` : d.kind === 'key' ? 'Ready' : d.kind === 'typo' ? d.error.message : d.kind === 'part' ? 'Add the other one too.' : d.reason
+function Slot({ n, title, item, filledTitle, filledSub, emptySub, partial, onRemove }: { n: number; title: string; item?: Item; filledTitle?: string; filledSub?: string; emptySub?: string; partial?: boolean; onRemove?: (id: number) => void }) {
+  if (!item)
+    return (
+      <li className="flex items-center gap-3 rounded-[16px] border border-dashed border-white/15 p-3 sm:rounded-[18px] sm:p-4">
+        <span className="mono grid h-6 w-6 shrink-0 place-items-center rounded-full border border-white/20 text-[12px] text-text-2" aria-hidden="true">
+          {n}
+        </span>
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold text-text-2">{title}</p>
+          <p className="mt-0.5 text-[13.5px] leading-snug text-text-3">{emptySub}</p>
+        </div>
+        <span className="sr-only">: still needed</span>
+      </li>
+    )
   return (
-    <li className="panel flex items-start gap-3 rounded-[16px] p-3 sm:rounded-[18px] sm:p-4">
-      <span className="mt-0.5">{icon}</span>
+    <li className="panel flex items-center gap-3 rounded-[16px] p-3 sm:rounded-[18px] sm:p-4">
+      <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full', partial ? 'bg-amber/15 text-amber' : 'bg-ok/15 text-ok')} aria-hidden="true">
+        {partial ? <CircleAlert size={14} /> : <Check size={14} strokeWidth={2.4} />}
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-semibold">{title}</p>
-        <p className="mt-0.5 break-words text-[13.5px] leading-snug text-text-2">{sub}</p>
+        <p className="text-[15px] font-semibold">{filledTitle}</p>
+        <p className="mt-0.5 break-words text-[13.5px] leading-snug text-text-2">{filledSub}</p>
       </div>
-      <button onClick={onRemove} className="btn btn-ghost -mr-2 -mt-2 px-2.5" aria-label={`Remove ${item.label}`}>
-        <X size={16} />
-      </button>
+      {onRemove && item.id > 0 && (
+        <button onClick={() => onRemove(item.id)} className="btn btn-ghost -my-1 -mr-2 h-11 w-11 p-0" aria-label={`Remove ${item.label}`}>
+          <X size={16} />
+        </button>
+      )}
     </li>
   )
 }
 
-function TypoHint({ t, onFix }: { t: Extract<Detected, { kind: 'typo' }>; onFix: (s: string) => void }) {
-  if (!t.error.suggestion) return null
+function Problem({ item, onFix, onDismiss }: { item: Item; onFix: (s: string) => void; onDismiss: () => void }) {
+  const d = item.d!
+  const typo = d.kind === 'typo' ? d : null
   return (
-    <div className="mt-3 rounded-[16px] bg-amber/10 p-4 text-[14px]">
-      <p>Mirage found a likely fix for {t.method.noun}.</p>
-      <div className="mt-2">
-        <MetalButton onClick={() => onFix(t.error.suggestion!)}>Use the fixed version</MetalButton>
+    <div role="alert" className={cx('mt-3 flex items-start gap-3 rounded-[16px] p-3.5 text-[14px] sm:p-4', typo ? 'bg-amber/10' : 'bg-danger/10')}>
+      <CircleAlert size={17} className={cx('mt-0.5 shrink-0', typo ? 'text-amber' : 'text-danger')} aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{typo ? `The key (${typo.method.name.toLowerCase()}) has a mistake` : `Mirage didn’t recognise “${item.label}”`}</p>
+        <p className="mt-0.5 break-words leading-snug text-text-2">{typo ? typo.error.message : d.kind === 'unknown' ? d.reason : ''}</p>
+        {typo?.error.suggestion && (
+          <div className="mt-2">
+            <MetalButton onClick={() => onFix(typo.error.suggestion!)}>Use the fixed version</MetalButton>
+          </div>
+        )}
       </div>
+      <button onClick={onDismiss} className="btn btn-ghost -my-2 -mr-2 h-11 w-11 shrink-0 p-0" aria-label="Dismiss">
+        <X size={16} />
+      </button>
     </div>
   )
 }

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name mirage",
+    "deploy": "npm run build && wrangler deploy",
     "licenses": "license-checker-rseidelsohn --production --summary"
   },
   "dependencies": {

@@ -39,23 +39,13 @@ npm run build && npx vite preview
 
 `npm test` runs the unit tests (Vitest: crypto round-trips, every carrier and transform, chess perft, frozen v1 fixtures). `npm run test:e2e` runs the Playwright sender→receiver flows on desktop Chromium and iPhone WebKit against the production build. The preview command serves the production build with its strict CSP.
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Workers, static assets)
 
-The site is fully static: `npm run build` writes `dist/`, including `dist/_headers` with the security headers.
+The site is fully static: `npm run build` writes `dist/`, including `dist/_headers` with the security headers. `wrangler.jsonc` tells Cloudflare to serve `dist/` with no server code.
 
-1. Log in once:
+**Auto-deploy (how it's set up):** the GitHub repo is connected in the Cloudflare dashboard (Workers & Pages → Create → Import a repository). Build command `npm run build`, deploy command `npx wrangler deploy`. Every push to `main` redeploys; other branches get preview URLs.
 
-   ```bash
-   npx wrangler login
-   ```
-
-2. Build and deploy (creates the `mirage` Pages project on first run):
-
-   ```bash
-   npm run deploy
-   ```
-
-Or connect the repository in the Cloudflare dashboard: build command `npm run build`, output directory `dist`.
+**By hand:** log in once with `npx wrangler login`, then run `npm run deploy`.
 
 Any static host works. If yours doesn't read `_headers`, copy those headers into its own config.
 

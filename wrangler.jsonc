@@ -1,0 +1,11 @@
+// Cloudflare Workers static site: serves the built `dist/` folder only (no server code).
+// Security headers come from dist/_headers, generated at build time (see vite.config.ts).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mirage",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

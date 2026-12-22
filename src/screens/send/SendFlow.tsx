@@ -53,7 +53,7 @@ export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & 
   const method = byId(cfg.methodId)
   const props = { cfg, set, next }
   return (
-    <main className="mx-auto w-full max-w-[1240px] px-5 pb-20 pt-6 sm:px-10 sm:pt-10">
+    <main className="mx-auto w-full max-w-[1560px] px-5 pb-20 pt-6 sm:px-10 sm:pt-10 lg:px-16">
       <div className="mb-10 flex min-h-11 items-center justify-between gap-4">
         {step !== 'work' && step !== 'result' ? (
           <button onClick={back} className="btn btn-ghost -ml-3">
@@ -71,7 +71,7 @@ export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & 
         )}
       </div>
 
-      <div className={cx('grid gap-10', configuring && step !== 'file' ? 'lg:grid-cols-[1fr_260px]' : '')}>
+      <div className={cx('grid gap-10', configuring && step !== 'file' ? 'lg:grid-cols-[1fr_300px] xl:gap-16' : '')}>
         <MirageStage stepKey={step}>
           {error && (
             <p role="alert" className="mb-6 max-w-[60ch] rounded-[14px] bg-danger/10 px-4 py-3 text-[14.5px] text-danger">

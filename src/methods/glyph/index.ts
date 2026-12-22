@@ -26,7 +26,7 @@ export const glyph: MethodDef = {
     if (i.kind !== 'text') return false
     const s = i.text.replace(/\s/g, '')
     const hits = Array.from(s).filter((c) => c >= '\u4e00' && c <= '\u8dff').length
-    return hits >= 100 && hits >= s.length * 0.95
+    return hits >= 40 && hits >= s.length * 0.95 // the smallest vault is ~45 characters
   },
   loadCodec: () => import('./codec').then((m) => m.codec),
   Animation: lazy(() => import('./Animation')),

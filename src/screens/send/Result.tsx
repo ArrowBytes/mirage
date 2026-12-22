@@ -26,7 +26,7 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
     <div>
       <div className="flex items-start justify-between gap-6">
         <div>
-          <h2 className="text-[clamp(26px,3.6vw,38px)] font-semibold leading-tight tracking-[-0.02em]">Ready to send.</h2>
+          <h2 className="text-[clamp(26px,3.2vw,48px)] font-semibold leading-tight tracking-[-0.02em]">Ready to send.</h2>
           <p className="mt-2 max-w-[56ch] text-[15.5px] text-text-2">
             {pieces.length > 1
               ? twoChannels
@@ -45,7 +45,7 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
         </div>
       </div>
 
-      <ol className="mt-8 grid max-w-[1000px] gap-4 lg:grid-cols-2">
+      <ol className="mt-8 grid gap-4 lg:grid-cols-2 xl:gap-6">
         {pieces.map((p, i) => (
           <PieceCard key={p.id} piece={p} n={i + 1} />
         ))}
@@ -58,7 +58,7 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
         )}
       </ol>
 
-      <div className="mt-8 max-w-[1000px]">
+      <div className="mt-8">
         <div className="well rounded-[20px] p-5">
           <p className="text-[13px] text-text-2">Message for your friend</p>
           <p className="mt-1.5 text-[15.5px]">{friendMsg}</p>
@@ -181,7 +181,7 @@ function PieceCard({ piece, n }: { piece: Piece; n: number }) {
           <p className="text-[13px] text-text-2">How to send it on</p>
           <CompatBadge platform={p.name} compat={compat} />
         </div>
-        <div className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="App">
+        <div className="-mx-1 mt-3 flex flex-wrap gap-1 px-1 pb-1" role="radiogroup" aria-label="App">
           {PLATFORM_ORDER.map((id) => (
             <button
               key={id}

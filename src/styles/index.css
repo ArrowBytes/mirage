@@ -16,9 +16,9 @@
   --color-panel-lo: #141418;
   --color-well: #0a0a0d;
   --color-text: #eceef2;
-  --color-text-2: #9a9aa6;
-  --color-text-3: #6b6b76;
-  --color-hair: rgba(255, 255, 255, 0.08);
+  --color-text-2: #b8b8c3;
+  --color-text-3: #8e8e9a;
+  --color-hair: rgba(255, 255, 255, 0.12);
   --color-irid-1: #ff5ac8;
   --color-irid-2: #ffb35a;
   --color-irid-3: #5ad8ff;
@@ -41,13 +41,13 @@
   --irid: linear-gradient(90deg, var(--color-irid-1), var(--color-irid-2) 50%, var(--color-irid-3));
   --chrome: linear-gradient(
     172deg,
-    #f7f8fb 0%,
-    #c9ccd4 18%,
-    #6d717c 38%,
-    #e9ebf0 52%,
-    #8c909b 70%,
-    #2c2e35 86%,
-    #b8bcc6 100%
+    #ffffff 0%,
+    #e2e4ea 18%,
+    #a9adb8 38%,
+    #f4f5f8 52%,
+    #c3c6cf 70%,
+    #8f939e 86%,
+    #dcdfe6 100%
   );
   color-scheme: dark;
 }

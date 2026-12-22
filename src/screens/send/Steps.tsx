@@ -18,8 +18,8 @@ type StepProps = { cfg: SendConfig; set: (p: Partial<SendConfig>) => void; next:
 function StepHead({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="mb-8">
-      <h2 className="text-[clamp(26px,3.6vw,38px)] font-semibold leading-tight tracking-[-0.02em]">{title}</h2>
-      {sub && <p className="mt-2 max-w-[56ch] text-[15.5px] text-text-2">{sub}</p>}
+      <h2 className="text-[clamp(26px,3.2vw,48px)] font-semibold leading-tight tracking-[-0.02em]">{title}</h2>
+      {sub && <p className="mt-2 max-w-[60ch] text-[clamp(15.5px,1.1vw,18px)] text-text-2">{sub}</p>}
     </div>
   )
 }
@@ -56,7 +56,7 @@ export function PlatformStep({ cfg, set, next }: StepProps) {
   return (
     <div>
       <StepHead title="How will you send it?" sub="Pick one app, or two: one for the locked file and one for the key. Two apps is safer." />
-      <div className="grid max-w-[720px] grid-cols-2 gap-3 sm:grid-cols-3" role="group" aria-label="Apps">
+      <div className="grid max-w-[1100px] grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" role="group" aria-label="Apps">
         {PLATFORM_ORDER.map((id) => {
           const i = sel.indexOf(id)
           const on = i >= 0
@@ -107,7 +107,7 @@ export function ModeStep({ cfg, set, next }: StepProps) {
   return (
     <div>
       <StepHead title="Lock it, or disguise all of it?" />
-      <div className="grid max-w-[860px] gap-4 sm:grid-cols-2">
+      <div className="grid max-w-[1200px] gap-4 sm:grid-cols-2">
         {cards.map((c) => {
           const on = cfg.mode === c.mode
           return (
@@ -220,7 +220,7 @@ export function MethodStep({ cfg, set, next }: StepProps) {
   return (
     <div>
       <StepHead title={cfg.mode === 'secure' ? 'How should the key look?' : 'What should it become?'} />
-      <div className="grid max-w-[980px] gap-4 lg:grid-cols-[1.35fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <MethodHero m={chosen} reason={chosen.id === rec?.id ? reason : undefined} cfg={cfg} channel={channel} />
         <div className="flex flex-col gap-3">
           {others.map((m) => (
@@ -420,7 +420,7 @@ export function LockStep({ cfg, set, next }: StepProps) {
   return (
     <div>
       <StepHead title="Choose the lock." />
-      <div className="max-w-[720px] space-y-8">
+      <div className="max-w-[960px] space-y-8">
         {cfg.mode === 'transform' && chosen?.cover && <CoverPicker kind={chosen.cover} cfg={cfg} set={set} />}
         <div>
           <Segmented<KeyStyle>

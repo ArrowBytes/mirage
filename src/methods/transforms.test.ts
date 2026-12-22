@@ -14,6 +14,7 @@ import { codec as twin } from './twin/codec'
 import { codec as sheet } from './sheet/codec'
 import { codec as fasta } from './fasta/codec'
 import { codec as tune } from './tune/codec'
+import { transforms } from './registry'
 
 const key = newFileKey()
 async function vaultOf(n: number) {
@@ -54,6 +55,8 @@ describe('transforms', () => {
       for (const n of sizes) {
         const { data, vault } = await vaultOf(n)
         const out = await c.encode(vault, { fileName: 'x.bin' })
+        const def = transforms().find((t) => t.id === name)!
+        for (const i of toInputs(out)) expect(def.sniff(i), `${name} sniff at ${n} B`).toBe(true)
         const back = await c.decode(toInputs(out))
         expect(back.length).toBe(vault.length)
         expect(back).toEqual(vault)
@@ -106,5 +109,20 @@ describe('transforms', () => {
     const png = encodePng({ width: 30, height: 30, channels: 3, data: randomBytes(2700) })
     expect(await code(() => photo.decode([{ kind: 'file', name: 'a.png', type: 'image/png', bytes: png }]))).toBe('not-mirage')
     expect(await code(() => glyph.decode([{ kind: 'text', text: '你好世界今天天气很好我们去公园散步吧' }]))).toBe('not-mirage')
+  })
+})
+
+describe('song with the sender’s own audio', () => {
+  it('is recognised and opens whatever its size bytes are (a 234 KB photo)', async () => {
+    const { data, vault } = await vaultOf(234_559)
+    const tone = new Float32Array(44100).map((_, i) => 0.3 * Math.sin((2 * Math.PI * 220 * i) / 44100))
+    const out = await song.encode(vault, { fileName: 'IMG.jpg', audio: { rate: 44100, channels: [tone, tone] } })
+    const input = toInputs(out)[0]
+    // Bytes 4–7 (the RIFF size) are not valid UTF-8 here; the sniff must not care.
+    expect(input.kind === 'file' && [...input.bytes.subarray(4, 8)]).toEqual([0xd4, 0x9b, 0x1d, 0x00])
+    expect(transforms().find((t) => t.id === 'song')!.sniff(input)).toBe(true)
+    const back = await song.decode([input])
+    const { parts } = await decryptVault(back, { fileKey: key })
+    expect(concat(parts as Uint8Array[])).toEqual(data)
   })
 })

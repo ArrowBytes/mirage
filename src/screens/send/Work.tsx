@@ -60,7 +60,7 @@ export function WorkStep({ cfg, onDone, onError }: { cfg: SendConfig; onDone: (r
   return (
     <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
       <div>
-        <h2 className="text-[clamp(26px,3.6vw,38px)] font-semibold leading-tight tracking-[-0.02em]">{result ? 'Locked.' : 'Locking…'}</h2>
+        <h2 className="text-[clamp(26px,3.2vw,48px)] font-semibold leading-tight tracking-[-0.02em]">{result ? 'Locked.' : 'Locking…'}</h2>
         <p className="mt-2 text-[15px] text-text-2" aria-live="polite">
           {result ? (result.animMethod ? `${cfg.mode === 'transform' ? 'Your file' : 'Your key'}, as ${result.animMethod.noun}.` : 'Sealed with your key.') : PHASE_LABEL[phase]}
         </p>

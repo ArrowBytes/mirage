@@ -18,13 +18,13 @@ export function Home({ onFile, onReceive }: { onFile: (f: File) => void; onRecei
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-10 px-5 pb-16 pt-8 sm:px-10 lg:min-h-[calc(100vh-120px)] lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pt-0">
-      <section className="order-1 max-w-[560px] lg:-mt-16">
-        <h1 className="display text-[clamp(40px,5.4vw,80px)] font-semibold">
+    <main className="mx-auto grid w-full max-w-[1560px] grid-cols-1 items-center gap-10 px-5 pb-16 pt-8 sm:px-10 lg:px-16 lg:min-h-[calc(100dvh-120px)] lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pt-0">
+      <section className="order-1 max-w-[640px] lg:-mt-16">
+        <h1 className="display text-[clamp(40px,5.6vw,104px)] font-semibold">
           <span className="chrome-text block whitespace-nowrap">Send a file</span>
           <span className="block whitespace-nowrap text-text">in disguise.</span>
         </h1>
-        <p className="mt-7 max-w-[30ch] text-[17px] leading-relaxed text-text-2">
+        <p className="mt-7 max-w-[32ch] text-[clamp(17px,1.25vw,21px)] leading-relaxed text-text-2">
           Lock any photo, video or document, then send it as a chess game, a deck of cards, a song or a QR code. Your friend unlocks it here.
         </p>
         <div className="mt-10 hidden items-center gap-4 lg:flex">

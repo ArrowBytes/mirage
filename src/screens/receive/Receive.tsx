@@ -118,12 +118,12 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
   const missing = !vault ? (waitingPart ? 'Got one half. Add the other half your friend sent.' : keys.length ? 'Got the key. Now add the locked file.' : null) : needPassword ? 'This file is locked with a password. Type it below.' : keys.length === 0 ? `Got the locked file. Now add the key: it was sent as ${vault.carrier?.noun ?? 'a key link'}.` : null
 
   return (
-    <main className="mx-auto w-full max-w-[1240px] px-5 pb-20 pt-6 sm:px-10 sm:pt-10">
+    <main className="mx-auto w-full max-w-[1560px] px-5 pb-20 pt-6 sm:px-10 sm:pt-10 lg:px-16">
       <MirageStage stepKey={stage}>
         {stage === 'collect' && (
           <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
             <div>
-              <h2 className="text-[clamp(28px,4vw,44px)] font-semibold leading-tight tracking-[-0.02em]">Drop what you received.</h2>
+              <h2 className="text-[clamp(28px,3.6vw,52px)] font-semibold leading-tight tracking-[-0.02em]">Drop what you received.</h2>
               <p className="mt-2 max-w-[52ch] text-[15.5px] text-text-2">Files, pictures or pasted text. Add everything your friend sent; Mirage works out what each piece is.</p>
 
               <div

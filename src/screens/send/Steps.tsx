@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { FileCard } from '../../components/FileCard'
 import { ChromeButton, CompatBadge, cx, MetalButton, Segmented, Sheet, Switch, WhatsThis } from '../../components/ui'
 import { PLATFORM_ORDER, PLATFORMS } from '../../data/platforms'
-import { BIG, keyChannel, type Mode, platformWarnings, recommendKeyCarrier, recommendMode, recommendTransform, vaultChannel, worstCompat } from '../../data/recommend'
+import { nameStyles, DISGUISE_EXT } from '../../data/disguiseNames'
+import { BIG, keyChannel, platformWarnings, recommendKeyCarrier, recommendTransform, vaultChannel, worstCompat } from '../../data/recommend'
 import { formatBytes } from '../../lib/bytes'
 import { generatePassphrase, loadStrength, type Strength } from '../../lib/passphrase'
 import { MethodIcon } from '../../methods/icons'
-import { byId, keyCarriers, METHODS, transforms } from '../../methods/registry'
+import { byId, disguises, keyCarriers, METHODS } from '../../methods/registry'
 import type { KeyCarrierCodec, MethodDef, PlatformId } from '../../methods/types'
 import { play } from '../../sound'
 import type { KeyStyle, SendConfig } from './job'
@@ -30,7 +31,7 @@ export function FileStep({ cfg, next }: StepProps) {
   const mobileBig = /iPhone|iPad|Android/i.test(navigator.userAgent) && cfg.meta.size > 500 * 1024 * 1024
   return (
     <div>
-      <StepHead title="Got it." sub="This stays on your device. Next, tell Mirage how you’ll send it." />
+      <StepHead title="Got it." sub="This stays on your device. Next, Mirage turns it into an ordinary-looking photo, song or document." />
       <div className="max-w-[520px]">
         <FileCard file={cfg.file} meta={cfg.meta} />
       </div>
@@ -55,7 +56,7 @@ export function PlatformStep({ cfg, set, next }: StepProps) {
   }
   return (
     <div>
-      <StepHead title="How will you send it?" sub="Pick one app, or two: one for the locked file and one for the key. Two apps is safer." />
+      <StepHead title="How will you send it?" sub="Pick the app you’ll send it on, so Mirage picks a disguise that survives it." />
       <div className="grid max-w-[1100px] grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-4" role="group" aria-label="Apps">
         {PLATFORM_ORDER.map((id) => {
           const i = sel.indexOf(id)
@@ -71,14 +72,14 @@ export function PlatformStep({ cfg, set, next }: StepProps) {
               )}
             >
               <span className="text-[14.5px] font-semibold sm:text-[15.5px]">{PLATFORMS[id].name}</span>
-              <span className="mt-0.5 text-[11.5px] text-text-2 sm:text-[12.5px]">{on ? (sel.length === 2 ? (i === 0 ? 'Locked file' : 'Key') : 'Everything') : '\u00a0'}</span>
+              <span className="mt-0.5 text-[11.5px] text-text-2 sm:text-[12.5px]">{on ? (sel.length === 2 ? (i === 0 ? 'The file' : 'The key') : 'Picked') : '\u00a0'}</span>
               {on && <span className="irid-line absolute inset-x-4 bottom-0 opacity-70" />}
             </button>
           )
         })}
       </div>
       <p className="mt-3 text-[13px] text-text-2 sm:mt-4" aria-live="polite">
-        {sel.length === 2 ? `Locked file on ${PLATFORMS[sel[0]].name}, key on ${PLATFORMS[sel[1]].name}.` : sel.length === 1 ? 'Add a second app for the key if you can.' : '\u00a0'}
+        {sel.length === 2 ? `File on ${PLATFORMS[sel[0]].name}; a key, if you use one, on ${PLATFORMS[sel[1]].name}.` : sel.length === 1 ? 'Using a key instead of a password? You can pick a second app for it.' : '\u00a0'}
       </p>
       <div className="mt-5 sm:mt-8">
         <ChromeButton onClick={next} disabled={!sel.length}>
@@ -86,103 +87,6 @@ export function PlatformStep({ cfg, set, next }: StepProps) {
         </ChromeButton>
       </div>
     </div>
-  )
-}
-
-/* ---------------------------------------------------------------- Mode */
-
-export function ModeStep({ cfg, set, next }: StepProps) {
-  const rec = recommendMode(cfg.meta, cfg.platforms)
-  const tooBigForTransform = cfg.meta.size > 25 * 1024 * 1024
-  const hasTransforms = transforms().length > 0
-  const cards: { mode: Mode; title: string; line: string; disabled?: string }[] = [
-    { mode: 'secure', title: 'Send securely', line: 'A locked file, plus a key in a fun form. Any size, full quality.' },
-    {
-      mode: 'transform',
-      title: 'Transform it',
-      line: 'The whole file becomes something else: a photo, a song, chess games, invisible text.',
-      disabled: !hasTransforms ? 'Coming soon.' : tooBigForTransform ? 'Too big to transform. Use Send securely.' : undefined,
-    },
-  ]
-  return (
-    <div>
-      <StepHead title="Lock it, or disguise all of it?" />
-      <div className="grid max-w-[1200px] gap-3 sm:grid-cols-2 sm:gap-4">
-        {cards.map((c) => {
-          const on = cfg.mode === c.mode
-          return (
-            <button
-              key={c.mode}
-              disabled={!!c.disabled}
-              onClick={() => {
-                play('select')
-                set({ mode: c.mode, methodId: '' })
-              }}
-              aria-pressed={on}
-              className={cx(
-                'group relative flex flex-col overflow-hidden rounded-[20px] p-4 pr-28 text-left sm:min-h-[230px] sm:rounded-[24px] sm:p-6 transition-shadow disabled:cursor-not-allowed disabled:opacity-50',
-                on ? 'panel-raised shadow-[0_0_0_1px_rgba(255,255,255,.16)]' : 'panel',
-              )}
-            >
-              <ModePreview mode={c.mode} active={on} />
-              <span className="mt-auto text-[18px] font-semibold sm:text-[20px]">{c.title}</span>
-              <span className="mt-1.5 max-w-[34ch] text-[14.5px] leading-snug text-text-2">{c.disabled ?? c.line}</span>
-              {rec.mode === c.mode && !c.disabled && (
-                <span className="absolute right-3 top-3 rounded-full px-2.5 py-1 text-[12px] sm:right-5 sm:top-5 font-medium text-text shadow-[inset_0_0_0_1px_rgba(255,255,255,.14)]">
-                  Recommended
-                </span>
-              )}
-              {on && <span className="irid-line absolute inset-x-4 bottom-0 sm:inset-x-6" />}
-            </button>
-          )
-        })}
-      </div>
-      <p className="mt-3 text-[13px] text-text-2 sm:mt-4 sm:text-[13.5px]">{rec.reason}</p>
-      <div className="mt-5 sm:mt-8">
-        <ChromeButton onClick={next}>Continue</ChromeButton>
-      </div>
-    </div>
-  )
-}
-
-/** Tiny looping preview: a file splitting into file + key, or a file becoming a picture. */
-function ModePreview({ mode, active }: { mode: Mode; active: boolean }) {
-  return (
-    <svg viewBox="0 0 160 70" className={cx('mb-5 hidden h-[70px] w-[160px] transition-opacity sm:block', active ? 'opacity-100' : 'opacity-60')} aria-hidden="true">
-      <defs>
-        <linearGradient id={`mp-${mode}`} x1="0" x2="1">
-          <stop offset="0" stopColor="#ff5ac8" />
-          <stop offset=".5" stopColor="#ffb35a" />
-          <stop offset="1" stopColor="#5ad8ff" />
-        </linearGradient>
-      </defs>
-      {mode === 'secure' ? (
-        <g fill="none" stroke="#c9ccd4" strokeWidth="1.4">
-          <rect x="8" y="14" width="34" height="42" rx="6">
-            <animate attributeName="x" values="8;8;28;8" dur="4s" repeatCount="indefinite" />
-          </rect>
-          <rect x="62" y="14" width="34" height="42" rx="6" stroke={`url(#mp-${mode})`}>
-            <animate attributeName="opacity" values="0;1;1;0" dur="4s" repeatCount="indefinite" />
-          </rect>
-          <g>
-            <circle cx="128" cy="35" r="8" />
-            <path d="M136 35h16M146 35v6" />
-            <animate attributeName="opacity" values="0;0;1;0" dur="4s" repeatCount="indefinite" />
-          </g>
-        </g>
-      ) : (
-        <g fill="none" stroke="#c9ccd4" strokeWidth="1.4">
-          <rect x="8" y="14" width="34" height="42" rx="6">
-            <animate attributeName="rx" values="6;21;6" dur="4s" repeatCount="indefinite" />
-          </rect>
-          <path d="M54 35h20" strokeDasharray="2 4" />
-          <rect x="86" y="10" width="66" height="50" rx="7" stroke={`url(#mp-${mode})`} />
-          <path d="M88 52l18-16 14 12 10-8 20 14" stroke="#9a9aa6">
-            <animate attributeName="opacity" values=".2;1;.2" dur="4s" repeatCount="indefinite" />
-          </path>
-        </g>
-      )}
-    </svg>
   )
 }
 
@@ -196,7 +100,7 @@ export function useMethodChoice(cfg: SendConfig) {
       return { rec: r.method, reason: r.reason, alts: r.alternatives, pool: keyCarriers(), channel: keyChannel(cfg.platforms) }
     }
     const r = recommendTransform(cfg.meta, cfg.platforms, vaultEstimate)
-    return { rec: r?.method ?? null, reason: r?.reason ?? '', alts: r?.alternatives ?? [], pool: transforms(), channel: vaultChannel(cfg.platforms) }
+    return { rec: r?.method ?? null, reason: r?.reason ?? '', alts: r?.alternatives ?? [], pool: disguises(), channel: vaultChannel(cfg.platforms) }
   }, [cfg.mode, cfg.platforms, cfg.meta, vaultEstimate])
 }
 
@@ -211,15 +115,15 @@ export function MethodStep({ cfg, set, next }: StepProps) {
   if (!chosen) {
     return (
       <div>
-        <StepHead title="Nothing fits this one." sub="No transform can hold this file on the app you picked. Send it securely instead." />
-        <MetalButton onClick={() => set({ mode: 'secure', methodId: '' })}>Send securely instead</MetalButton>
+        <StepHead title="Too big to disguise." sub={`Disguises hold files up to about 12 MB on the app you picked. Mirage can still lock it as a plain .mirage file with a key.`} />
+        <MetalButton onClick={() => set({ mode: 'secure', methodId: '', keyStyle: 'carrier' })}>Lock it as a .mirage file</MetalButton>
       </div>
     )
   }
   const others = [rec, ...alts].filter((m): m is MethodDef => !!m && m.id !== chosen.id).slice(0, 2)
   return (
     <div>
-      <StepHead title={cfg.mode === 'secure' ? 'How should the key look?' : 'What should it become?'} />
+      <StepHead title={cfg.mode === 'secure' ? 'How should the key look?' : 'What should it look like?'} />
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.35fr_1fr]">
         <MethodHero m={chosen} reason={chosen.id === rec?.id ? reason : undefined} cfg={cfg} channel={channel} />
         <div className="flex flex-col gap-2 sm:gap-3">
@@ -235,7 +139,7 @@ export function MethodStep({ cfg, set, next }: StepProps) {
             </button>
           ))}
           <button onClick={() => setGallery(true)} className="btn btn-ghost -my-1 justify-start sm:my-0">
-            See all methods
+            {cfg.mode === 'secure' ? 'See all key forms' : 'See all disguises'}
           </button>
         </div>
       </div>
@@ -320,7 +224,7 @@ function Gallery({ open, onOpenChange, pool, cfg, onPick }: { open: boolean; onO
   const [filter, setFilter] = useState<PlatformId | 'all'>('all')
   const list = pool.filter((m) => filter === 'all' || m.compat[filter].level !== 'breaks')
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={cfg.mode === 'secure' ? 'All key forms' : 'All transforms'}>
+    <Sheet open={open} onOpenChange={onOpenChange} title={cfg.mode === 'secure' ? 'All key forms' : 'All disguises'}>
       <div className="mb-5">
         <Segmented<PlatformId | 'all'>
           label="Filter by app"
@@ -400,6 +304,70 @@ function CoverPicker({ kind, cfg, set }: { kind: 'image' | 'audio' | 'text'; cfg
   )
 }
 
+/** Steps that only apply to some disguises: a cover to hide in, and a file name. */
+export function needsLook(cfg: SendConfig) {
+  const m = byId(cfg.methodId)
+  return cfg.mode === 'transform' && !!m && (!!m.cover || !!DISGUISE_EXT[m.id])
+}
+
+// Same suggestions when coming back to this step (they include random numbers).
+const styleCache = new Map<string, ReturnType<typeof nameStyles>>()
+function stylesFor(id: string, cover?: string) {
+  const k = `${id}|${cover ?? ''}`
+  if (!styleCache.has(k)) styleCache.set(k, nameStyles(id, cover))
+  return styleCache.get(k)!
+}
+
+export function LookStep({ cfg, set, next }: StepProps) {
+  const chosen = byId(cfg.methodId)
+  const ext = chosen ? DISGUISE_EXT[chosen.id] : undefined
+  const styles = useMemo(() => (chosen ? stylesFor(chosen.id, cfg.cover?.name) : []), [chosen, cfg.cover])
+  // Start from the plain name; a new disguise or cover picks a new default, but a name the sender typed stays.
+  const forKey = `${cfg.methodId}|${cfg.cover?.name ?? ''}`
+  useEffect(() => {
+    if (styles[0] && cfg.outNameFor !== forKey) set({ outName: styles[0].base, outNameFor: forKey })
+  }, [styles, forKey, cfg.outNameFor, set])
+  return (
+    <div>
+      <StepHead title="Make it look real." sub={ext ? 'Pick what it hides in and what the file is called. Nothing here gives it away.' : 'Write the message people will see.'} />
+      <div className="max-w-[960px] space-y-5 sm:space-y-8">
+        {chosen?.cover && <CoverPicker kind={chosen.cover} cfg={cfg} set={set} />}
+        {ext && (
+          <div>
+            <label htmlFor="outname" className="mb-1.5 block text-[13px] text-text-2 sm:mb-3">
+              File name
+            </label>
+            <div className="well flex min-w-0 items-center pr-4">
+              <input
+                id="outname"
+                value={cfg.outName ?? ''}
+                onChange={(e) => set({ outName: e.target.value.slice(0, 100) })}
+                spellCheck={false}
+                autoComplete="off"
+                placeholder={styles[0]?.base}
+                className="h-12 min-w-0 flex-1 bg-transparent pl-4 text-[15px] outline-none"
+              />
+              <span className="mono shrink-0 text-[14px] text-text-3" aria-label={`ending in .${ext}`}>
+                .{ext}
+              </span>
+            </div>
+            <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:mt-3 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Name styles">
+              {styles.map((st) => (
+                <button key={st.label} type="button" onClick={() => (play("select"), set({ outName: st.base }))} aria-pressed={cfg.outName === st.base} className={cx('btn min-h-11 shrink-0 text-[14px]', cfg.outName === st.base ? 'btn-metal shadow-[0_0_0_1px_rgba(255,255,255,.18)]' : 'btn-ghost')}>
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="mt-6 sm:mt-10">
+        <ChromeButton onClick={next}>Continue</ChromeButton>
+      </div>
+    </div>
+  )
+}
+
 export function LockStep({ cfg, set, next }: StepProps) {
   const [show, setShow] = useState(false)
   const [strength, setStrength] = useState<Strength | null>(null)
@@ -421,26 +389,28 @@ export function LockStep({ cfg, set, next }: StepProps) {
     <div>
       <StepHead title="Choose the lock." />
       <div className="max-w-[960px] space-y-4 sm:space-y-8">
-        {cfg.mode === 'transform' && chosen?.cover && <CoverPicker kind={chosen.cover} cfg={cfg} set={set} />}
         <div>
           <Segmented<KeyStyle>
             label="Key style"
             value={cfg.keyStyle}
             onChange={(v) => set({ keyStyle: v })}
             options={[
-              { value: 'carrier', label: 'Fun form' },
-              { value: 'password', label: 'Password' },
+              ...(cfg.mode === 'transform' ? [{ value: 'password' as const, label: 'Password' }] : []),
+              { value: 'carrier', label: 'Fun key' },
               { value: 'link', label: 'Link' },
+              ...(cfg.mode === 'secure' ? [{ value: 'password' as const, label: 'Password' }] : []),
             ]}
           />
           <p className="mt-2 text-[13.5px] leading-snug text-text-2 sm:mt-3 sm:text-[14px]">
             {cfg.keyStyle === 'carrier'
               ? `${funLabel}. Your friend needs both pieces.`
               : cfg.keyStyle === 'password'
-                ? 'Your friend types the password to open it. Tell them in person or another app.'
+                ? 'Pick something only you two know, like an inside joke. Your friend types it to open the file; nothing else is needed.'
                 : 'The key goes in a link. Opening it fills in the key; the part after # never leaves the device.'}{' '}
-            <WhatsThis term="Why two pieces?">
-              The locked file is useless without its key. If you send them on two different apps, someone who sees one chat still can’t open it.
+            <WhatsThis term={cfg.keyStyle === 'password' ? 'How strong is it?' : 'Why two pieces?'}>
+              {cfg.keyStyle === 'password'
+                ? 'The file is encrypted with your password, and every guess is made slow on purpose (Argon2id). A longer phrase is much harder to guess than a short word. Never send the password in the same chat as the file.'
+                : 'The file is useless without its key. If you send them on two different apps, someone who sees one chat still can’t open it.'}
             </WhatsThis>
           </p>
         </div>
@@ -461,7 +431,7 @@ export function LockStep({ cfg, set, next }: StepProps) {
         {cfg.keyStyle === 'password' && (
           <div>
             <label htmlFor="pw" className="mb-3 block text-[13px] text-text-2">
-              Password
+              Your password
             </label>
             <div className="flex flex-wrap gap-2">
               <div className="well flex min-w-0 flex-[1_1_100%] items-center gap-2 pl-4 pr-1 sm:flex-1">
@@ -474,7 +444,7 @@ export function LockStep({ cfg, set, next }: StepProps) {
                   autoComplete="new-password"
                   spellCheck={false}
                   className="mono h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
-                  placeholder="At least 8 characters"
+                  placeholder="e.g. the waiter who sang to us"
                   aria-describedby="pw-strength"
                 />
                 <button className="btn btn-ghost px-3" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
@@ -487,7 +457,7 @@ export function LockStep({ cfg, set, next }: StepProps) {
                   setShow(true)
                 }}
               >
-                <Dices size={17} strokeWidth={1.6} /> Make one for me
+                <Dices size={17} strokeWidth={1.6} /> Suggest one
               </MetalButton>
             </div>
             <div id="pw-strength" className="mt-3 flex items-center gap-3" aria-live="polite">
@@ -496,7 +466,7 @@ export function LockStep({ cfg, set, next }: StepProps) {
                   <span key={i} className={cx('h-1 w-8 rounded-full', strength && strength.score > i ? (strength.score >= 3 ? '[background:var(--irid)]' : 'bg-amber') : 'bg-white/10')} />
                 ))}
               </div>
-              <span className="text-[13px] text-text-2">{strength ? `${strength.label}${strength.hint ? `. ${strength.hint}` : ''}` : cfg.password ? '' : 'Five random words make a strong password.'}</span>
+              <span className="text-[13px] text-text-2">{strength ? `${strength.label}${strength.hint ? `. ${strength.hint}` : ''}` : cfg.password ? (cfg.password.length < 8 ? 'At least 8 characters.' : '') : 'A short sentence works well. At least 8 characters.'}</span>
             </div>
           </div>
         )}

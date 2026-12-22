@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { download, FIX, pieceText, receive } from './helpers.ts'
+import { chooseKey, download, FIX, receive } from './helpers.ts'
 
 // Screenshots of every main screen, for design review. Run with SCREENS=1.
 const out = async (page: Page, name: string) => {
@@ -27,15 +27,16 @@ test('main screens', async ({ page }) => {
   await out(page, '03-platforms')
   await page.getByRole('button', { name: 'Continue' }).click()
   await settle(page)
-  await out(page, '04-mode')
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await settle(page)
   await out(page, '05-method')
-  await page.getByRole('button', { name: 'See all methods' }).click()
+  await page.getByRole('button', { name: 'See all disguises' }).click()
   await settle(page)
   await out(page, '06-gallery')
-  await page.getByRole('dialog').getByRole('button', { name: /^Emoji line/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Hidden in a photo/ }).click()
   await page.getByRole('button', { name: /^Use / }).click()
+  await settle(page)
+  await out(page, '06b-look')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await chooseKey(page, { password: 'the waiter who sang to us' })
   await settle(page)
   await out(page, '07-lock')
   await page.getByRole('button', { name: 'Lock it' }).click()
@@ -45,9 +46,9 @@ test('main screens', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Ready to send.' })).toBeVisible({ timeout: 30_000 })
   await settle(page)
   await out(page, '09-result')
-  const vault = await download(page, 0)
-  const key = await pieceText(page, 1)
-  await receive(page, [vault], [key])
+  const photo = await download(page, 0)
+  await receive(page, [photo], [])
+  await page.getByLabel('Password').fill('the waiter who sang to us')
   await expect(page.getByRole('button', { name: 'Unlock' })).toBeEnabled({ timeout: 20_000 })
   await settle(page)
   await out(page, '10-receive')

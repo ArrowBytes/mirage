@@ -4,6 +4,7 @@ import type { Lock } from '../../crypto/vault'
 import { randomBytes } from '../../lib/bytes'
 import type { Mode } from '../../data/recommend'
 import { shouldCompress } from '../../lib/filetype'
+import { cleanBase } from '../../data/disguiseNames'
 import { byId } from '../../methods/registry'
 import { makeKeyLink } from '../../methods/shared/link'
 import type { CarrierOutput, FileMeta, KeyCarrierCodec, MethodDef, OutFile, PlatformId } from '../../methods/types'
@@ -23,6 +24,10 @@ export interface SendConfig {
   keyStyle: KeyStyle
   password: string
   note: string
+  /** Download name for the disguise, without the extension. */
+  outName?: string
+  /** The disguise (and cover) the name was picked for, so changing either picks a fresh default. */
+  outNameFor?: string
   cover?: File
   coverText?: string
 }
@@ -56,10 +61,12 @@ export interface JobResult {
 
 export type Phase = 'kdf' | 'encrypt' | 'encode'
 
-function randomName(ext: string) {
-  const b = new Uint8Array(3)
-  crypto.getRandomValues(b)
-  return `locked-${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}.${ext}`
+/** Applies the sender's chosen name, keeping the disguise's own extension. */
+function rename(files: OutFile[], base?: string): OutFile[] {
+  const clean = base ? cleanBase(base) : ''
+  if (!clean || files.length !== 1) return files
+  const ext = files[0].name.match(/\.[a-z0-9]+$/i)?.[0] ?? ''
+  return [{ ...files[0], name: clean + ext }]
 }
 
 export async function runJob(c: SendConfig, onProgress: (phase: Phase, f: number) => void): Promise<JobResult> {
@@ -90,7 +97,7 @@ export async function runJob(c: SendConfig, onProgress: (phase: Phase, f: number
 
   // Piece 1: the locked file itself, or its disguise.
   if (c.mode === 'secure') {
-    pieces.push({ id: 'vault', title: 'Locked file', what: 'a .mirage file', sendAs: 'file', files: [], blob: vault, fileName: randomName('mirage'), channel: vaultCh })
+    pieces.push({ id: 'vault', title: 'Locked file', what: 'a .mirage file', sendAs: 'file', files: [], blob: vault, fileName: `${cleanBase(c.outName ?? '') || 'Locked file'}.mirage`, channel: vaultCh })
   } else {
     const t = byId(c.methodId)!
     onProgress('encode', 0)
@@ -98,7 +105,8 @@ export async function runJob(c: SendConfig, onProgress: (phase: Phase, f: number
     const pixels = t.cover === 'image' && c.cover ? await prepareImage(c.cover, vault.size) : undefined
     const audio = t.cover === 'audio' && c.cover ? await prepareAudio(c.cover) : undefined
     const out = await unwrap(w.transformEncode(t.id, vault, { pixels, audio, coverText: t.cover === 'text' ? c.coverText : undefined, fileName: c.meta.name }, progressProxy((f) => onProgress('encode', f))))
-    const done = t.finalize ? await t.finalize(out) : out
+    const fin = t.finalize ? await t.finalize(out) : out
+    const done = { ...fin, files: rename(fin.files, c.outName) }
     animMethod = t
     animOutput = done
     pieces.push({ id: 'disguise', title: 'Disguised file', what: t.noun, method: t, sendAs: t.output === 'text' ? 'text' : 'file', files: done.files, text: done.text, channel: vaultCh })

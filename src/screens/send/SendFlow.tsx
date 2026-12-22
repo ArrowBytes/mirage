@@ -7,14 +7,14 @@ import { MercuryAnchor } from '../../mercury/Anchor'
 import { byId } from '../../methods/registry'
 import type { FileMeta } from '../../methods/types'
 import type { JobResult, SendConfig } from './job'
-import { FileStep, LockStep, MethodStep, ModeStep, PlatformStep } from './Steps'
+import { FileStep, LockStep, LookStep, MethodStep, needsLook, PlatformStep } from './Steps'
 import { ResultStep } from './Result'
 import { WorkStep } from './Work'
 
-const STEPS = ['file', 'platform', 'mode', 'method', 'lock', 'work', 'result'] as const
+const STEPS = ['file', 'platform', 'method', 'look', 'lock', 'work', 'result'] as const
 type Step = (typeof STEPS)[number]
-const DOTS: Step[] = ['file', 'platform', 'mode', 'method', 'lock']
-const DOT_LABEL: Record<string, string> = { file: 'File', platform: 'Apps', mode: 'Mode', method: 'Method', lock: 'Lock' }
+const DOTS: Step[] = ['file', 'platform', 'method', 'look', 'lock']
+const DOT_LABEL: Record<string, string> = { file: 'File', platform: 'Apps', method: 'Disguise', look: 'Look', lock: 'Lock' }
 
 export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & { head: Uint8Array }; onExit: () => void }) {
   const [step, setStep] = useState<Step>('file')
@@ -24,10 +24,10 @@ export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & 
     file,
     meta,
     platforms: [],
-    mode: 'secure',
+    mode: 'transform',
     methodId: '',
     lockCarrierId: 'emoji',
-    keyStyle: 'carrier',
+    keyStyle: 'password',
     password: '',
     note: '',
   })
@@ -38,8 +38,10 @@ export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & 
     setStep(s)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
-  const next = () => go(STEPS[idx + 1])
-  const back = () => (idx === 0 ? onExit() : go(STEPS[idx - 1]))
+  // The look step only applies to disguises with a cover or a file name.
+  const skip = (s: Step) => s === 'look' && !needsLook(cfg)
+  const next = () => go(STEPS.slice(idx + 1).find((s) => !skip(s))!)
+  const back = () => (idx === 0 ? onExit() : go([...STEPS.slice(0, idx)].reverse().find((s) => !skip(s))!))
   const onDone = useCallback((r: JobResult) => {
     setResult(r)
     setStep('result')
@@ -50,6 +52,7 @@ export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & 
   }, [])
 
   const configuring = DOTS.includes(step)
+  const dots = DOTS.filter((d) => !skip(d))
   const method = byId(cfg.methodId)
   const props = { cfg, set, next }
   return (
@@ -63,9 +66,9 @@ export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & 
           <span />
         )}
         {configuring && (
-          <ol className="flex items-center gap-2" aria-label={`Step ${DOTS.indexOf(step) + 1} of ${DOTS.length}: ${DOT_LABEL[step]}`}>
-            {DOTS.map((d, i) => (
-              <li key={d} aria-hidden="true" className={cx('h-1.5 rounded-full transition-all duration-300', i === DOTS.indexOf(step) ? 'w-6 [background:var(--irid)]' : i < DOTS.indexOf(step) ? 'w-1.5 bg-text-2' : 'w-1.5 bg-white/15')} />
+          <ol className="flex items-center gap-2" aria-label={`Step ${dots.indexOf(step) + 1} of ${dots.length}: ${DOT_LABEL[step]}`}>
+            {dots.map((d, i) => (
+              <li key={d} aria-hidden="true" className={cx('h-1.5 rounded-full transition-all duration-300', i === dots.indexOf(step) ? 'w-6 [background:var(--irid)]' : i < dots.indexOf(step) ? 'w-1.5 bg-text-2' : 'w-1.5 bg-white/15')} />
             ))}
           </ol>
         )}
@@ -80,8 +83,8 @@ export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & 
           )}
           {step === 'file' && <FileStep {...props} />}
           {step === 'platform' && <PlatformStep {...props} />}
-          {step === 'mode' && <ModeStep {...props} />}
           {step === 'method' && <MethodStep {...props} />}
+          {step === 'look' && <LookStep {...props} />}
           {step === 'lock' && <LockStep {...props} />}
           {step === 'work' && <WorkStep cfg={cfg} onDone={onDone} onError={onError} />}
           {step === 'result' && result && <ResultStep cfg={cfg} result={result} onAgain={onExit} />}

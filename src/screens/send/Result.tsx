@@ -17,7 +17,7 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
   const twoChannels = cfg.platforms.length === 2
   const friendMsg = useMemo(() => {
     const site = siteOrigin().replace(/^https?:\/\//, '')
-    if (result.password) return `Open ${site}, drop in the file I sent and type the password I’ll give you. It unlocks on your device.`
+    if (result.password) return `Open ${site}, drop in the file I sent and type the password we agreed on. It unlocks on your device.`
     if (pieces.length > 1) return `Open ${site} and drop in both things I sent you (the file and the key). It unlocks on your device.`
     return `Open ${site} and drop in what I sent you. It unlocks on your device.`
   }, [pieces, result.password])
@@ -56,9 +56,9 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
           <PieceCard key={p.id} piece={p} n={i + 1} />
         ))}
         {result.password && (
-          <li className="panel rounded-[24px] p-6">
+          <li className="panel rounded-[20px] p-3.5 sm:rounded-[24px] sm:p-6">
             <p className="text-[13px] text-text-2">{pieces.length + 1}. Password</p>
-            <p className="mt-2 text-[15px]">Tell your friend the password in person, on a call, or on a different app.</p>
+            <p className="mt-1 text-[14px] leading-snug sm:mt-2 sm:text-[15px]">Your friend types it to open the file. Don’t send it in the same chat.</p>
             <PasswordReveal pw={result.password} />
           </li>
         )}
@@ -86,7 +86,7 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
 function PasswordReveal({ pw }: { pw: string }) {
   const [show, setShow] = useState(false)
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2">
+    <div className="mt-2.5 flex flex-wrap items-center gap-2 sm:mt-4">
       <span className="well mono flex min-h-11 items-center rounded-[12px] px-4 text-[14px]">{show ? pw : '•'.repeat(Math.min(pw.length, 18))}</span>
       <button className="btn btn-ghost" onClick={() => setShow((s) => !s)}>
         {show ? 'Hide' : 'Show'}

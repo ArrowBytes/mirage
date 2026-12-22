@@ -3,7 +3,7 @@
  * Input: file meta, chosen platforms (vault channel first, key channel second), mode.
  */
 import type { CompatLevel, FileMeta, MethodDef, PlatformId } from '../methods/types'
-import { keyCarriers, transforms } from '../methods/registry'
+import { disguises, keyCarriers } from '../methods/registry'
 import { PLATFORMS } from './platforms'
 
 export type Mode = 'secure' | 'transform'
@@ -89,7 +89,7 @@ export interface TransformPick {
 /** Best transform for this file and platform, honouring capacity and recompression. */
 export function recommendTransform(meta: FileMeta, platforms: PlatformId[], vaultBytes: number): TransformPick | null {
   const ch = vaultChannel(platforms)
-  const usable = transforms().filter((m) => m.compat[ch].level !== 'breaks' && (m.maxVault ?? Infinity) >= vaultBytes && (m.accepts?.(meta).ok ?? true))
+  const usable = disguises().filter((m) => m.compat[ch].level !== 'breaks' && (m.maxVault ?? Infinity) >= vaultBytes && (m.accepts?.(meta).ok ?? true))
   if (!usable.length) return null
   const pick = (...ids: string[]) => ids.map((id) => usable.find((m) => m.id === id)).find(Boolean)
   let method: MethodDef | undefined
@@ -104,12 +104,9 @@ export function recommendTransform(meta: FileMeta, platforms: PlatformId[], vaul
   } else if (meta.category === 'audio') {
     method = pick('song', 'melody')
     reason = 'Hidden inside a song that plays normally.'
-  } else if (vaultBytes <= SMALL) {
-    method = pick('games', 'invisible', 'glyph')
-    reason = 'Small files fit in a few chess games of plain text.'
   } else {
-    method = pick('noise', 'photo', 'song')
-    reason = 'Turned into a piece of generative art.'
+    method = pick('photo', 'song', 'noise', 'games')
+    reason = PLATFORMS[ch].recompresses ? 'Hidden inside a normal-looking photo. Send it as a Document so it stays intact.' : 'Hidden inside a normal-looking photo.'
   }
   method ??= usable[0]
   const alternatives = usable.filter((m) => m !== method).slice(0, 2)

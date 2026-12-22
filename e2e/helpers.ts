@@ -31,6 +31,35 @@ export async function startSend(page: Page, file: string, apps: string[]) {
   await page.getByRole('button', { name: 'Continue' }).click()
 }
 
+/** Picks a disguise (the recommended one if no name), then gets past the "Make it look real." step. */
+export async function disguise(page: Page, name?: string, look?: (page: Page) => Promise<void>) {
+  if (name) {
+    await page.getByRole('button', { name: 'See all disguises' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${name}`) }).click()
+  }
+  await page.getByRole('button', { name: /^Use / }).click()
+  const lookStep = page.getByRole('heading', { name: 'Make it look real.' })
+  const lockStep = page.getByRole('heading', { name: 'Choose the lock.' })
+  await expect(lookStep.or(lockStep)).toBeVisible()
+  if (await lookStep.isVisible()) {
+    if (look) await look(page)
+    await page.getByRole('button', { name: 'Continue' }).click()
+  }
+  await expect(lockStep).toBeVisible()
+}
+
+export type KeyChoice = { password: string } | { carrier: string } | { link: true }
+export async function chooseKey(page: Page, k: KeyChoice) {
+  if ('password' in k) {
+    await page.locator('#pw').fill(k.password)
+  } else if ('carrier' in k) {
+    await page.getByRole('radio', { name: 'Fun key' }).click()
+    await page.getByRole('button', { name: new RegExp(`^${k.carrier}`) }).click()
+  } else {
+    await page.getByRole('radio', { name: 'Link' }).click()
+  }
+}
+
 export async function finishLock(page: Page) {
   await page.getByRole('button', { name: 'Lock it' }).click()
   await page.getByRole('button', { name: 'Skip animation' }).click({ timeout: 30_000 }).catch(() => {})

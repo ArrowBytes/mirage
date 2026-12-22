@@ -26,3 +26,5 @@ export const byId = (id: string) => METHODS.find((m) => m.id === id)
 export const byHeaderId = (n: number) => METHODS.find((m) => m.kind === 'key-carrier' && m.headerId === n)
 export const keyCarriers = () => METHODS.filter((m) => m.kind === 'key-carrier')
 export const transforms = () => METHODS.filter((m) => m.kind === 'transform')
+/** Disguises offered to senders: outputs that look like ordinary files. Twin shares (two random .bin halves) still open, but aren't offered. */
+export const disguises = () => transforms().filter((m) => m.id !== 'twin')

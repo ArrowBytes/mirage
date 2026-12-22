@@ -76,3 +76,10 @@ One line each: what and why.
 - Files can be dropped anywhere on the page. Entering a key by hand (e.g. the 23 word boxes) is behind "Type it in by hand", so the default is one paste box.
 - "Not recognised" and typo messages are dismissable alerts that clear themselves once something valid is added.
 - Fixed: the password box vanished after the first character, so a wrong password couldn't be retyped. Fixed: the static droplet's shadow left a speck when its anchor was hidden.
+
+## One way to send: disguise + your own password (2026-12-23)
+- The owner asked for fewer options: the file itself must become ordinary media that doesn't look locked. The "Send securely / Transform it" choice is gone: every send is a disguise. Steps: file → app → disguise → look (cover + file name) → lock.
+- Lock defaults to **a password the sender types**, for the "inside joke" use case: the friend only needs the file. Minimum 8 characters; Argon2id slows guessing, and the UI says plainly that a longer phrase is much harder to guess. Fun keys and key links are still offered as alternatives.
+- File names: a plain default that fits the media ("Desert at dusk.png", or the cover's own name), with styles such as Screenshot / camera / chat photo / voice memo; the sender can type anything. The extension is fixed by the format. No random hex anywhere.
+- Twin shares aren't offered any more (two random `.bin` halves look locked) but still open on receive. Small files now default to a photo rather than chess games.
+- Files too big for any disguise (~12 MB for photos) fall back to a `.mirage` file + key, offered on the disguise step with the reason. Receiving keeps supporting every older format.

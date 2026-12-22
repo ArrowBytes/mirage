@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { download, expectUnlocked, pieceText, receive, startSend } from './helpers.ts'
+import { chooseKey, disguise, download, expectUnlocked, type KeyChoice, pieceText, receive, startSend } from './helpers.ts'
+
+const PW = 'the waiter who sang to us'
 
 // Every main screen must fit a phone without scrolling.
 // Runs on the iPhone project at its own size (393×659 visible) and at a common Android size.
@@ -14,19 +16,13 @@ async function fits(page: Page, where: string, over: string[]) {
   if (sh > ih + 1) over.push(`${where}: ${sh - ih}px too tall`)
 }
 
-async function walk(page: Page, apps: string[], pick: RegExp | null, tag: string, over: string[]) {
+async function walk(page: Page, apps: string[], pick: string | undefined, key: KeyChoice, tag: string, over: string[]) {
   await page.goto('/')
   await fits(page, `${tag} home`, over)
   await startSend(page, 'sunset.png', apps)
-  await fits(page, `${tag} mode`, over)
-  if (pick) await page.getByRole('button', { name: /^Transform it/ }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
   await fits(page, `${tag} method`, over)
-  if (pick) {
-    await page.getByRole('button', { name: 'See all methods' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: pick }).click()
-  }
-  await page.getByRole('button', { name: /^Use / }).click()
+  await disguise(page, pick, (p) => fits(p, `${tag} look`, over))
+  await chooseKey(page, key)
   await fits(page, `${tag} lock`, over)
   await page.getByRole('button', { name: 'Lock it' }).click()
   await page.waitForTimeout(1200)
@@ -35,18 +31,18 @@ async function walk(page: Page, apps: string[], pick: RegExp | null, tag: string
   await expect(page.getByRole('heading', { name: 'Ready to send.' })).toBeVisible({ timeout: 40_000 })
   await fits(page, `${tag} result`, over)
   const file = await download(page, 0)
-  const key = await pieceText(page, 1)
-  await receive(page, [file], [key])
+  await receive(page, [file], 'password' in key ? [] : [await pieceText(page, 1)])
+  if ('password' in key) await page.getByLabel('Password').fill(key.password)
   await expect(page.getByRole('button', { name: 'Unlock' })).toBeEnabled({ timeout: 20_000 })
   await fits(page, `${tag} receive`, over)
   await expectUnlocked(page, 'sunset.png')
   await fits(page, `${tag} unlocked`, over)
 }
 
-const FLOWS = [
-  { tag: 'emoji key', apps: ['WhatsApp', 'Instagram'], pick: null },
-  { tag: 'default key', apps: ['Email', 'Telegram'], pick: null },
-  { tag: 'photo disguise', apps: ['Email', 'Drive'], pick: /^Hidden in a photo/ },
+const FLOWS: { tag: string; apps: string[]; pick?: string; key: KeyChoice }[] = [
+  { tag: 'photo + password', apps: ['WhatsApp'], key: { password: PW } },
+  { tag: 'song + emoji key', apps: ['Email', 'Instagram'], pick: 'Hidden in a song', key: { carrier: 'Emoji line' } },
+  { tag: 'photo + chess key', apps: ['Email', 'Telegram'], key: { carrier: 'Chess game' } },
 ]
 for (const s of SIZES) {
   for (const f of FLOWS) {
@@ -55,7 +51,7 @@ for (const s of SIZES) {
       test.setTimeout(120_000)
       await page.setViewportSize({ width: s.width, height: s.height })
       const over: string[] = []
-      await walk(page, f.apps, f.pick, `${s.name} ${f.tag}`, over)
+      await walk(page, f.apps, f.pick, f.key, `${s.name} ${f.tag}`, over)
       expect(over, 'screens that need scrolling').toEqual([])
     })
   }
@@ -95,31 +91,28 @@ test('facts rotate, pause, and never repeat within a round', async ({ page }) =>
   await expect(facts.getByRole('button', { name: 'Resume facts' })).toBeVisible()
 })
 
-// Every key form and disguise: the locking animation and the result screen must fit too.
-const ALL: { name: RegExp; transform: boolean }[] = [
-  ...['Chess game', 'Word phrase', 'Emoji line', 'QR code', 'Deck of cards', 'Rubik', 'I Ching', 'DNA strand', 'Melody'].map((n) => ({ name: new RegExp(`^${n}`), transform: false })),
-  ...['Hidden in a photo', 'Noise art', 'Hidden in a song', 'Chess games', 'Invisible text', 'Glyph text', 'Twin shares', 'Expenses spreadsheet', 'DNA sequence file', 'Whole-file melody'].map((n) => ({ name: new RegExp(`^${n}`), transform: true })),
+// Every disguise and every key form: the look, lock, locking and result screens must fit too.
+const ALL: { pick?: string; key: KeyChoice; tag: string }[] = [
+  ...['Hidden in a photo', 'Noise art', 'Hidden in a song', 'Chess games', 'Invisible text', 'Glyph text', 'Expenses spreadsheet', 'DNA sequence file', 'Whole-file melody'].map((n) => ({ pick: n, key: { password: PW }, tag: n })),
+  ...['Chess game', 'Word phrase', 'Emoji line', 'QR code', 'Deck of cards', 'Rubik', 'I Ching', 'DNA strand', 'Melody'].map((n) => ({ key: { carrier: n }, tag: `${n} key` })),
 ]
 for (const s of SIZES) {
-  test(`every method's locking and result screens fit ${s.name}`, async ({ page }, info) => {
+  test(`every disguise and key fits ${s.name}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'iphone-webkit', 'phone layout check')
     test.setTimeout(600_000)
     await page.setViewportSize({ width: s.width, height: s.height })
     const over: string[] = []
     for (const m of ALL) {
       await startSend(page, 'notes.txt', ['Email', 'Drive'])
-      if (m.transform) await page.getByRole('button', { name: /^Transform it/ }).click()
-      await page.getByRole('button', { name: 'Continue' }).click()
-      await page.getByRole('button', { name: 'See all methods' }).click()
-      await page.getByRole('dialog').getByRole('button', { name: m.name }).click()
-      await page.getByRole('button', { name: /^Use / }).click()
-      await fits(page, `${m.name.source} lock`, over)
+      await disguise(page, m.pick, (p) => fits(p, `${m.tag} look`, over))
+      await chooseKey(page, m.key)
+      await fits(page, `${m.tag} lock`, over)
       await page.getByRole('button', { name: 'Lock it' }).click()
       await page.waitForTimeout(2500)
-      await fits(page, `${m.name.source} locking`, over)
+      await fits(page, `${m.tag} locking`, over)
       await page.getByRole('button', { name: 'Skip animation' }).click({ timeout: 30_000 }).catch(() => {})
       await expect(page.getByRole('heading', { name: 'Ready to send.' })).toBeVisible({ timeout: 40_000 })
-      await fits(page, `${m.name.source} result`, over)
+      await fits(page, `${m.tag} result`, over)
     }
     expect(over, 'screens that need scrolling').toEqual([])
   })

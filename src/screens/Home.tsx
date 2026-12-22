@@ -26,8 +26,8 @@ export function Home({ onFile, onReceive }: { onFile: (f: File) => void; onRecei
           <span className="block whitespace-nowrap text-text">in disguise.</span>
         </h1>
         <p className="mt-3 max-w-[34ch] text-[15px] leading-relaxed text-text-2 [@media(max-height:600px)]:hidden lg:mt-7 lg:max-w-[32ch] lg:text-[clamp(17px,1.25vw,21px)]">
-          <span className="lg:hidden">Lock any file, then send it as a chess game, a deck of cards, a song or a QR code.</span>
-          <span className="hidden lg:inline">Lock any photo, video or document, then send it as a chess game, a deck of cards, a song or a QR code. Your friend unlocks it here.</span>
+          <span className="lg:hidden">Turn any file into an ordinary photo or song, locked with a password only you two know.</span>
+          <span className="hidden lg:inline">Turn any file into an ordinary-looking photo, song or document, locked with a password only you two know. Your friend unlocks it here.</span>
         </p>
         <div className="mt-10 hidden items-center gap-4 lg:flex">
           <span className="text-[14px] text-text-2">Got something from a friend?</span>

@@ -1,9 +1,21 @@
 # Mirage
 
-Lock any file in your browser and send it to a friend in disguise: a chess game, a deck of cards, a photo, a song. Your friend opens it on the same site. Nothing is uploaded.
+Turn any file into an ordinary-looking photo, song or document, locked with a password only you and your friend know. Your friend drops it into the same site and types the password to get the original back. Everything happens in the browser; nothing is uploaded.
 
-- **Send securely (Mode A):** you get a locked `.mirage` file plus its key in a fun form: chess game, 23 words, emoji, QR code, deck of cards, melody, Rubik's cube scramble, I Ching hexagrams, DNA. Or use a password or a key link.
-- **Transform it (Mode B):** the whole locked file becomes something else: hidden in a photo, noise art, hidden in a song, chess games, invisible text, glyph text, twin shares, an expenses spreadsheet, a DNA sequence file, a MIDI tune.
+**Example:** two friends at a restaurant share an inside joke. One locks a file into a photo with the joke as the password and sends it. To anyone else it's just a photo; the friend opens it on Mirage with the joke.
+
+## How sending works
+
+1. **Drop a file.**
+2. **Pick the app you'll send it on** (WhatsApp, email, Drive…), so Mirage chooses a disguise that app won't damage.
+3. **Pick a disguise.** The file itself becomes the media: hidden in a photo, noise art, hidden in a song, chess games (PGN), invisible text, glyph text, an expenses spreadsheet (CSV), a DNA sequence file (FASTA) or a MIDI tune.
+4. **Make it look real.** Use your own cover photo or song, and name the file. It starts with a plain name (or your cover's name), and there are styles such as *Screenshot 2026-12-23 at 14.32.10*, *IMG_4821* or *New Recording 12*. Never random characters.
+5. **Choose the lock:**
+   - **Password** (default): one you type yourself, at least 8 characters. Your friend only needs the file.
+   - **Fun key:** a random key sent separately as a chess game, 23 words, emoji, a QR code, a deck of cards, a melody, a Rubik's cube scramble, I Ching hexagrams or DNA.
+   - **Link:** a link that opens Mirage with the key filled in.
+
+The disguise hides that a file exists; the encryption is what protects it (XChaCha20-Poly1305, with Argon2id for passwords). A longer phrase is much harder to guess than a short word. Files too big to disguise (over about 12 MB) can still be locked as a plain `.mirage` file with a key. Files in the older formats still open.
 
 How it's built: `FORMAT.md` (bytes), `SECURITY.md` (threat model), `DECISIONS.md` (choices and why), `PROGRESS.md` (status).
 

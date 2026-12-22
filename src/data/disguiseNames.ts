@@ -25,7 +25,8 @@ const rand = (lo: number, hi: number) => lo + (crypto.getRandomValues(new Uint32
 /** Strips the extension and anything that isn't allowed in a file name. */
 export function cleanBase(s: string): string {
   return s
-    .replace(/\.[a-z0-9]{1,5}$/i, '')
+    // Drop an extension like .jpg or .mp3, but not a number like the seconds in "at 14.32.10".
+    .replace(/\.(?=[a-z0-9]*[a-z])[a-z0-9]{1,5}$/i, '')
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
     .replace(/\s+/g, ' ')
     .trim()

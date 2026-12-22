@@ -41,7 +41,7 @@ test.describe('disguise + your own password', () => {
     await chooseKey(page, { password: PW })
     await finishLock(page)
     const photo = await download(page, 0)
-    expect(photo.name).toMatch(/^Screenshot .+\.png$/)
+    expect(photo.name).toMatch(/^Screenshot \d{4}-\d{2}-\d{2} at \d{2}\.\d{2}\.\d{2}\.png$/)
     await receive(page, [photo], [])
     await expectUnlocked(page, 'sunset.png', PW)
   })

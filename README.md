@@ -2,6 +2,8 @@
 
 Turn any file into an ordinary-looking photo, song or document, locked with a password only you and your friend know. Your friend drops it into the same site and types the password to get the original back. Everything happens in the browser; nothing is uploaded.
 
+**Want to try it? Go to [mirage.heathaze.workers.dev](https://mirage.heathaze.workers.dev).** Lock a photo with a password, send it to yourself, and open it again. Nothing leaves your device.
+
 **Example:** two friends at a restaurant share an inside joke. One locks a file into a photo with the joke as the password and sends it. To anyone else it's just a photo; the friend opens it on Mirage with the joke.
 
 ## How sending works

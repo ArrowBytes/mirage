@@ -11,7 +11,7 @@ export function Header({ onHome, right }: { onHome: () => void; right?: React.Re
     }
   }, [])
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-[1560px] items-center justify-between px-5 pt-5 sm:px-10 lg:px-16 sm:pt-8">
+    <header className="relative z-20 mx-auto flex w-full max-w-[1560px] items-center justify-between px-5 pt-2 sm:px-10 lg:px-16 sm:pt-8">
       <button onClick={onHome} className="group -ml-1 flex min-h-11 items-center gap-2.5 rounded-xl px-1" aria-label="Mirage, home">
         <Logo />
         <span className="display chrome-text text-[19px] font-semibold tracking-[-0.01em]">Mirage</span>

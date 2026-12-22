@@ -290,6 +290,21 @@ body {
   }
 }
 
+/* Crypto facts: a plain fade for each new fact, and a hairline that fills until the next. */
+.fact-in {
+  animation: fade-in 420ms var(--ease-spring) both;
+}
+.fact-timer {
+  animation-name: fact-timer;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes fact-timer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* ---------- Keyframes ---------- */
 @keyframes haze-out {
   to {

@@ -1,6 +1,6 @@
-import { Check, Copy, Download, Share2 } from 'lucide-react'
+import { Check, Copy, Download, ListOrdered, Share2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { ChromeButton, CompatBadge, cx, MetalButton, WhatsThis } from '../../components/ui'
+import { ChromeButton, CompatBadge, cx, MetalButton, Sheet, WhatsThis } from '../../components/ui'
 import { PLATFORM_ORDER, PLATFORMS } from '../../data/platforms'
 import { formatBytes } from '../../lib/bytes'
 import { canShareFiles, copyText, saveBlob, shareFile, shareText } from '../../lib/save'
@@ -24,10 +24,12 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-6">
+      <div className="relative flex items-start justify-between gap-6">
         <div>
-          <h2 className="text-[clamp(26px,3.2vw,48px)] font-semibold leading-tight tracking-[-0.02em]">Ready to send.</h2>
-          <p className="mt-2 max-w-[56ch] text-[15.5px] text-text-2">
+          <h2 className="pr-24 text-[clamp(24px,3.2vw,48px)] sm:pr-0 font-semibold leading-tight tracking-[-0.02em]">Ready to send.</h2>
+          <p className="mt-1.5 max-w-[56ch] text-[14px] leading-snug text-text-2 sm:mt-2 sm:text-[15.5px]">
+            <span className="sm:hidden">{pieces.length > 1 ? 'Your friend needs both pieces. ' : result.password ? 'Send this; share the password another way. ' : 'Send this to your friend. '}</span>
+            <span className="hidden sm:inline">
             {pieces.length > 1
               ? twoChannels
                 ? `Send these ${pieces.length} pieces on the two apps you picked. Your friend needs both.`
@@ -35,17 +37,21 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
               : result.password
                 ? 'Send this, then tell your friend the password another way.'
                 : 'Send this to your friend.'}{' '}
+            </span>
             <WhatsThis term="Is this safe?">
               Your file is encrypted with XChaCha20-Poly1305, a modern, audited cipher. Without the key nobody can open it, not even Mirage. The disguise hides that a file exists; the encryption is what protects it.
             </WhatsThis>
           </p>
         </div>
+        <button onClick={onAgain} className="btn btn-ghost absolute -right-2 -top-1.5 px-3 text-[13.5px] sm:hidden">
+          New file
+        </button>
         <div className="relative hidden h-24 w-24 shrink-0 sm:block">
           <MercuryAnchor className="absolute inset-0" shape="drop" scale={0.75} irid={0.9} progress={1} />
         </div>
       </div>
 
-      <ol className="mt-8 grid gap-4 lg:grid-cols-2 xl:gap-6">
+      <ol className="mt-3 grid gap-2 sm:mt-8 sm:gap-4 lg:grid-cols-2 xl:gap-6">
         {pieces.map((p, i) => (
           <PieceCard key={p.id} piece={p} n={i + 1} />
         ))}
@@ -58,17 +64,19 @@ export function ResultStep({ cfg, result, onAgain }: { cfg: SendConfig; result: 
         )}
       </ol>
 
-      <div className="mt-8">
-        <div className="well rounded-[20px] p-5">
-          <p className="text-[13px] text-text-2">Message for your friend</p>
-          <p className="mt-1.5 text-[15.5px]">{friendMsg}</p>
-          <div className="mt-3">
-            <CopyButton text={friendMsg} label="Copy message" />
+      <div className="mt-3 sm:mt-8">
+        <div className="well flex items-center gap-3 rounded-[18px] p-3 pl-4 sm:block sm:rounded-[20px] sm:p-5">
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] text-text-2 sm:text-[13px]">Message for your friend</p>
+            <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug sm:mt-1.5 sm:line-clamp-none sm:text-[15.5px]">{friendMsg}</p>
+          </div>
+          <div className="shrink-0 sm:mt-3">
+            <CopyButton text={friendMsg} label="Copy message" short="Copy" />
           </div>
         </div>
       </div>
 
-      <div className="mt-10 flex flex-wrap gap-3">
+      <div className="mt-10 hidden flex-wrap gap-3 sm:flex">
         <ChromeButton onClick={onAgain}>Lock another file</ChromeButton>
       </div>
     </div>
@@ -87,7 +95,14 @@ function PasswordReveal({ pw }: { pw: string }) {
   )
 }
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+/** A short button label for phones: "part-1" for parts, "WAV" / "MID" when only the extension differs. */
+function phoneName(name: string, files: { name: string }[]) {
+  const stem = (n: string) => n.replace(/\.[^.]+$/, '')
+  const sameStem = files.every((f) => stem(f.name) === stem(name))
+  return sameStem ? (name.split('.').pop() ?? name).toUpperCase() : stem(name)
+}
+
+function CopyButton({ text, label, short }: { text: string; label: string; short?: string }) {
   const [done, setDone] = useState(false)
   return (
     <MetalButton
@@ -99,7 +114,17 @@ function CopyButton({ text, label }: { text: string; label: string }) {
         }
       }}
     >
-      {done ? <Check size={16} /> : <Copy size={16} strokeWidth={1.6} />} {done ? 'Copied' : label}
+      {done ? <Check size={16} /> : <Copy size={16} strokeWidth={1.6} />}{' '}
+      {done ? (
+        'Copied'
+      ) : short ? (
+        <>
+          <span className="sm:hidden">{short}</span>
+          <span className="hidden sm:inline">{label}</span>
+        </>
+      ) : (
+        label
+      )}
     </MetalButton>
   )
 }
@@ -130,53 +155,9 @@ function PieceCard({ piece, n }: { piece: Piece; n: number }) {
     setAudioUrl(u)
     return () => URL.revokeObjectURL(u)
   }, [files])
-  return (
-    <li data-piece={n} className="panel flex min-w-0 flex-col rounded-[24px] p-6">
-      <div className="flex items-center gap-4">
-        <span className="well grid h-12 w-12 shrink-0 place-items-center rounded-[14px]">
-          <MethodIcon id={piece.method?.id ?? (piece.id === 'key' ? 'link' : 'vault')} />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[13px] text-text-2">
-            {n}. {piece.title}
-          </p>
-          <p className="truncate text-[17px] font-semibold first-letter:uppercase">{piece.what}</p>
-        </div>
-      </div>
-
-      {imgUrl && <img src={imgUrl} alt={`Your ${piece.title.toLowerCase()} as an image`} className={cx('mt-5 rounded-[14px]', piece.id === 'disguise' ? 'max-h-64 w-auto max-w-full' : 'w-40')} />}
-      {audioUrl && <audio controls src={audioUrl} className="mt-5 w-full" aria-label="Listen to the melody" />}
-      {piece.text && piece.sendAs === 'text' && (
-        <pre className={cx('well mt-5 max-h-44 overflow-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[14px] p-4 leading-relaxed text-text', piece.method?.id === 'emoji' ? 'font-sans text-[24px] tracking-[0.12em]' : piece.method?.id === 'iching' ? 'font-sans text-[24px] tracking-[0.08em]' : piece.method?.id === 'cards' ? 'font-sans text-[15px]' : piece.method?.id === 'words' ? 'font-sans text-[15.5px]' : 'mono text-[12.5px]')}>
-          {piece.text.length > 1600 ? piece.text.slice(0, 1600) + '…' : piece.text}
-        </pre>
-      )}
-      {files.length > 0 && piece.sendAs === 'file' && (
-        <p className="mono mt-4 text-[12.5px] text-text-2">
-          {files.map((f) => `${f.name} · ${formatBytes(f.blob.size)}`).join('  ')}
-        </p>
-      )}
-
-      <div className="mt-5 flex flex-wrap gap-2">
-        {piece.text && piece.sendAs !== 'file' && <CopyButton text={piece.text} label={piece.sendAs === 'image' ? 'Copy link' : 'Copy'} />}
-        {files.map((f) => (
-          <MetalButton key={f.name} onClick={() => saveBlob(f.blob, f.name)}>
-            <Download size={16} strokeWidth={1.6} /> {files.length > 1 ? f.name : 'Download'}
-          </MetalButton>
-        ))}
-        {share && files.length > 0 && (
-          <MetalButton onClick={() => shareFile(files[0].blob, files[0].name)}>
-            <Share2 size={16} strokeWidth={1.6} /> Share
-          </MetalButton>
-        )}
-        {share && files.length === 0 && piece.text && (
-          <MetalButton onClick={() => shareText(piece.text!)}>
-            <Share2 size={16} strokeWidth={1.6} /> Share
-          </MetalButton>
-        )}
-      </div>
-
-      <div className="mt-6 border-t border-hair pt-5">
+  const [howOpen, setHowOpen] = useState(false)
+  const howTo = (
+    <>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[13px] text-text-2">How to send it on</p>
           <CompatBadge platform={p.name} compat={compat} />
@@ -202,7 +183,70 @@ function PieceCard({ piece, n }: { piece: Piece; n: number }) {
             </li>
           ))}
         </ol>
+    </>
+  )
+  return (
+    <li data-piece={n} className="panel flex min-w-0 flex-col rounded-[20px] p-3.5 sm:rounded-[24px] sm:p-6">
+      <div className="flex items-center gap-3 sm:gap-4">
+        <span className="well relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[12px] sm:h-12 sm:w-12 sm:rounded-[14px]">
+          <MethodIcon id={piece.method?.id ?? (piece.id === 'key' ? 'link' : 'vault')} />
+          {imgUrl && piece.id === 'disguise' && <img src={imgUrl} alt="" className="absolute inset-0 h-full w-full object-cover sm:hidden" />}
+        </span>
+        <div className="min-w-0">
+          <p className="text-[13px] text-text-2">
+            {n}. {piece.title}
+          </p>
+          <p className="truncate text-[16px] font-semibold first-letter:uppercase sm:text-[17px]">{piece.what}</p>
+        </div>
+        <button onClick={() => setHowOpen(true)} className="btn btn-ghost -mr-2 ml-auto shrink-0 px-2.5 text-[13px] sm:hidden" aria-label={`How to send the ${piece.title.toLowerCase()}`}>
+          <ListOrdered size={16} strokeWidth={1.6} /> How
+        </button>
       </div>
+
+      {imgUrl && <img src={imgUrl} alt={`Your ${piece.title.toLowerCase()} as an image`} className={cx('mt-3 rounded-[14px] sm:mt-5', piece.id === 'disguise' ? 'hidden max-h-64 w-auto max-w-full sm:block' : 'w-20 sm:w-40')} />}
+      {audioUrl && <audio controls src={audioUrl} className="mt-2 w-full sm:mt-5" aria-label="Listen to the melody" />}
+      {piece.text && piece.sendAs === 'text' && (
+        <pre className={cx('well mt-2 max-h-[3.4rem] overflow-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[14px] px-3 py-2.5 leading-relaxed text-text sm:mt-5 sm:max-h-44 sm:p-4', piece.method?.id === 'emoji' ? 'font-sans text-[19px] tracking-[0.1em] sm:text-[24px] sm:tracking-[0.12em]' : piece.method?.id === 'iching' ? 'font-sans text-[19px] tracking-[0.06em] sm:text-[24px] sm:tracking-[0.08em]' : piece.method?.id === 'cards' ? 'font-sans text-[15px]' : piece.method?.id === 'words' ? 'font-sans text-[15.5px]' : 'mono text-[12.5px]')}>
+          {piece.text.length > 1600 ? piece.text.slice(0, 1600) + '…' : piece.text}
+        </pre>
+      )}
+      {files.length > 0 && piece.sendAs === 'file' && (
+        <p className="mono mt-2 text-[12px] text-text-2 sm:mt-4 sm:text-[12.5px]">
+          {files.map((f) => `${f.name} · ${formatBytes(f.blob.size)}`).join('  ')}
+        </p>
+      )}
+
+      <div className="mt-2.5 flex gap-2 max-sm:*:px-3.5 sm:mt-5 sm:flex-wrap">
+        {piece.text && piece.sendAs !== 'file' && <CopyButton text={piece.text} label={piece.sendAs === 'image' ? 'Copy link' : 'Copy'} short="Copy" />}
+        {files.map((f) => (
+          <MetalButton key={f.name} onClick={() => saveBlob(f.blob, f.name)} aria-label={files.length > 1 ? `Download ${f.name}` : 'Download'}>
+            <Download size={16} strokeWidth={1.6} />{' '}
+            {files.length > 1 ? (
+              <>
+                <span className="sm:hidden">{phoneName(f.name, files)}</span>
+                <span className="hidden sm:inline">{f.name}</span>
+              </>
+            ) : (
+              'Download'
+            )}
+          </MetalButton>
+        ))}
+        {share && files.length > 0 && (
+          <MetalButton onClick={() => shareFile(files[0].blob, files[0].name)} aria-label="Share" className="max-sm:px-3.5">
+            <Share2 size={16} strokeWidth={1.6} /> <span className="hidden sm:inline">Share</span>
+          </MetalButton>
+        )}
+        {share && files.length === 0 && piece.text && (
+          <MetalButton onClick={() => shareText(piece.text!)} aria-label="Share" className="max-sm:px-3.5">
+            <Share2 size={16} strokeWidth={1.6} /> <span className="hidden sm:inline">Share</span>
+          </MetalButton>
+        )}
+      </div>
+      <Sheet open={howOpen} onOpenChange={setHowOpen} title={`Sending the ${piece.title.toLowerCase()}`}>
+        {howTo}
+      </Sheet>
+
+      <div className="mt-6 hidden border-t border-hair pt-5 sm:block">{howTo}</div>
     </li>
   )
 }

@@ -24,7 +24,7 @@ export function useSequence(count: number, ms: number, active: boolean, skip: bo
     const tick = (now: number) => {
       const f = Math.min(1, (now - t0) / ms)
       const target = Math.floor(f * count)
-      while (shown < target) stepRef.current?.(shown++)
+      shown = advance(shown, target, stepRef.current)
       setN(shown)
       if (f < 1) raf = requestAnimationFrame(tick)
       else if (!finished) {
@@ -37,6 +37,19 @@ export function useSequence(count: number, ms: number, active: boolean, skip: bo
     return () => cancelAnimationFrame(raf)
   }, [active, skip, count, ms])
   return n
+}
+
+/**
+ * Calls onStep for each step from `shown` up to `target` and returns the new count.
+ * The increment stays outside the call: `onStep?.(shown++)` skips the increment when there's
+ * no callback, which looped forever (and froze the tab) for animations without sound, like chess.
+ */
+export function advance(shown: number, target: number, onStep?: (i: number) => void): number {
+  while (shown < target) {
+    onStep?.(shown)
+    shown++
+  }
+  return shown
 }
 
 export const clampMs = (ms: number) => Math.max(3000, Math.min(8000, ms))

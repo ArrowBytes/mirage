@@ -58,20 +58,20 @@ export function WorkStep({ cfg, onDone, onError }: { cfg: SendConfig; onDone: (r
   const finish = useCallback(() => setAnimDone(true), [])
   const Anim = result?.animMethod?.Animation
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
+    <div className="grid items-center gap-4 sm:gap-10 lg:grid-cols-[1fr_1.1fr]">
       <div>
         <h2 className="text-[clamp(26px,3.2vw,48px)] font-semibold leading-tight tracking-[-0.02em]">{result ? 'Locked.' : 'Locking…'}</h2>
-        <p className="mt-2 text-[15px] text-text-2" aria-live="polite">
+        <p className="mt-1.5 text-[14px] text-text-2 sm:mt-2 sm:text-[15px]" aria-live="polite">
           {result ? (result.animMethod ? `${cfg.mode === 'transform' ? 'Your file' : 'Your key'}, as ${result.animMethod.noun}.` : 'Sealed with your key.') : PHASE_LABEL[phase]}
         </p>
-        <div className="relative mt-8 aspect-square w-full max-w-[320px]">
+        <div className={`relative mx-auto mt-3 aspect-square w-[min(19vh,140px)] sm:mx-0 sm:mt-8 sm:w-full sm:max-w-[320px] ${result ? 'hidden sm:block' : ''}`}>
           <MercuryAnchor className="absolute inset-0" shape={shape} scale={0.9} irid={0.35 + prog * 0.5} progress={prog} />
         </div>
-        <div className="mt-8 max-w-[360px]">
+        <div className="mt-3 max-w-[360px] sm:mt-8">
           <Progress value={prog} label="Locking progress" />
         </div>
       </div>
-      <div className="min-h-[200px]">
+      <div className="min-h-[120px] sm:min-h-[200px]">
         <Suspense fallback={null}>
           {result && Anim ? (
             <Anim progress={prog} output={result.animOutput} direction="lock" reducedMotion={reduced} skip={skip} onDone={finish} />
@@ -80,7 +80,7 @@ export function WorkStep({ cfg, onDone, onError }: { cfg: SendConfig; onDone: (r
           )}
         </Suspense>
         {!animDone && (
-          <div className="mt-6">
+          <div className="mt-3 sm:mt-6">
             <MetalButton onClick={() => setSkip(true)} aria-label="Skip animation">
               <FastForward size={16} strokeWidth={1.6} /> Skip animation
             </MetalButton>

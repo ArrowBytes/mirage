@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -29,24 +29,36 @@ export function MirageStage({ stepKey, children }: { stepKey: string; children: 
     prevNode.current = children
     entered.current = true
     setLeaving(outgoing)
+  })
+
+  // Runs once per transition. Keyed on the leaving screen, so re-renders during the
+  // haze can't cancel it (they used to, which left the old screen in the page for good).
+  const leavingKey = leaving?.key
+  useEffect(() => {
+    if (!leavingKey) return
     const disp = document.getElementById('mirage-disp')
     const turb = document.getElementById('mirage-turb')
     const dur = reduced() ? 1 : 300
     const t0 = performance.now()
     let raf = 0
+    const done = () => {
+      disp?.setAttribute('scale', '0')
+      setLeaving((l) => (l?.key === leavingKey ? null : l))
+    }
     const tick = (now: number) => {
       const f = Math.min(1, (now - t0) / dur)
       disp?.setAttribute('scale', String(reduced() ? 0 : 34 * Math.sin(f * Math.PI * 0.9)))
       turb?.setAttribute('baseFrequency', `${0.006 + f * 0.004} ${0.045 + f * 0.03}`)
       if (f < 1) raf = requestAnimationFrame(tick)
-      else {
-        disp?.setAttribute('scale', '0')
-        setLeaving((l) => (l?.key === outgoing.key ? null : l))
-      }
+      else done()
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  })
+    const fallback = setTimeout(done, dur + 400) // background tabs pause animation frames
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(fallback)
+    }
+  }, [leavingKey])
 
   const items: { key: string; node: ReactNode; leaving: boolean }[] = []
   if (out && out.key !== stepKey) items.push({ key: out.key, node: out.node, leaving: true })

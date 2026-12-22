@@ -118,13 +118,13 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
   const missing = !vault ? (waitingPart ? 'Got one half. Add the other half your friend sent.' : keys.length ? 'Got the key. Now add the locked file.' : null) : needPassword ? 'This file is locked with a password. Type it below.' : keys.length === 0 ? `Got the locked file. Now add the key: it was sent as ${vault.carrier?.noun ?? 'a key link'}.` : null
 
   return (
-    <main className="mx-auto w-full max-w-[1560px] px-5 pb-20 pt-6 sm:px-10 sm:pt-10 lg:px-16">
+    <main className="mx-auto w-full max-w-[1560px] px-5 pb-6 pt-1 sm:px-10 sm:pb-20 sm:pt-10 lg:px-16">
       <MirageStage stepKey={stage}>
         {stage === 'collect' && (
-          <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
+          <div className="grid gap-4 sm:gap-10 lg:grid-cols-[1.2fr_1fr]">
             <div>
-              <h2 className="text-[clamp(28px,3.6vw,52px)] font-semibold leading-tight tracking-[-0.02em]">Drop what you received.</h2>
-              <p className="mt-2 max-w-[52ch] text-[15.5px] text-text-2">Files, pictures or pasted text. Add everything your friend sent; Mirage works out what each piece is.</p>
+              <h2 className="text-[clamp(24px,3.6vw,52px)] font-semibold leading-tight tracking-[-0.02em]">Drop what you received.</h2>
+              <p className="mt-1.5 max-w-[52ch] text-[14px] leading-snug text-text-2 sm:mt-2 sm:text-[15.5px]">Files, pictures or pasted text. Add everything your friend sent; Mirage works out what each piece is.</p>
 
               <div
                 role="button"
@@ -139,15 +139,15 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
                   void add(Array.from(e.dataTransfer.files))
                 }}
                 aria-label="Drop files here, or press Enter to choose"
-                className={cx('well mt-8 flex min-h-[150px] cursor-pointer flex-col items-center justify-center rounded-[24px] p-6 text-center transition-shadow', over && 'shadow-[inset_0_2px_4px_rgba(0,0,0,.7),0_0_0_1px_rgba(90,216,255,.4)]')}
+                className={cx('well mt-4 flex min-h-[92px] cursor-pointer flex-col items-center justify-center rounded-[20px] p-4 text-center sm:mt-8 sm:min-h-[150px] sm:rounded-[24px] sm:p-6 transition-shadow', over && 'shadow-[inset_0_2px_4px_rgba(0,0,0,.7),0_0_0_1px_rgba(90,216,255,.4)]')}
               >
-                <p className="text-[16px] font-semibold">Drop files here</p>
-                <p className="mt-1 text-[13.5px] text-text-2">or tap to choose · you can also paste anywhere</p>
+                <p className="text-[16px] font-semibold"><span className="sm:hidden">Tap to choose files</span><span className="hidden sm:inline">Drop files here</span></p>
+                <p className="mt-1 text-[13px] text-text-2 sm:text-[13.5px]"><span className="sm:hidden">the locked file, photo, song…</span><span className="hidden sm:inline">or tap to choose · you can also paste anywhere</span></p>
                 <input ref={fileRef} type="file" multiple className="hidden" tabIndex={-1} onChange={(e) => void add(Array.from(e.target.files ?? []))} />
               </div>
 
               <form
-                className="mt-4"
+                className="mt-3 flex items-stretch gap-2 sm:mt-4 sm:block"
                 onSubmit={(e) => {
                   e.preventDefault()
                   if (text.trim()) void add([text])
@@ -157,8 +157,8 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
                 <label htmlFor="paste" className="sr-only">
                   Paste text you received
                 </label>
-                <textarea id="paste" value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="…or paste text here: the key (moves, words, emoji, cards…), a key link, or a disguised message" className="well w-full resize-none rounded-[18px] p-4 text-[15px] outline-none" />
-                <div className="mt-2">
+                <textarea id="paste" value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="…or paste text: the key, a key link, or a disguised message" className="well h-[64px] min-w-0 flex-1 resize-none rounded-[16px] px-3.5 py-2.5 text-[15px] outline-none sm:h-auto sm:w-full sm:rounded-[18px] sm:p-4" />
+                <div className="shrink-0 self-center sm:mt-2">
                   <MetalButton type="submit" disabled={!text.trim()}>
                     Add text
                   </MetalButton>
@@ -167,15 +167,15 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
             </div>
 
             <div>
-              <div className="relative mx-auto aspect-square w-[180px]">
+              <div className="relative mx-auto hidden aspect-square w-[180px] sm:block">
                 <MercuryAnchor className="absolute inset-0" shape={vault?.carrier?.morph ?? 'drop'} scale={0.75} irid={ready ? 0.7 : 0} />
               </div>
-              <ul className="mt-6 space-y-3" aria-live="polite">
+              <ul className="space-y-2 sm:mt-6 sm:space-y-3" aria-live="polite">
                 {items.map((it) => (
                   <ItemRow key={it.id} item={it} onRemove={() => setItems((x) => x.filter((i) => i.id !== it.id))} />
                 ))}
               </ul>
-              {missing && <p className="mt-5 text-[15px]">{missing}</p>}
+              {missing && <p className="mt-3 text-[14px] leading-snug sm:mt-5 sm:text-[15px]">{missing}</p>}
               {vault && !needPassword && keys.length === 0 && vault.carrier?.ReceiverInput && <CarrierInput method={vault.carrier} onSubmit={(t) => add([t])} typo={typos.find((t) => t.method.id === vault.carrier!.id)?.error} />}
               {typos.map((t, i) => (
                 <TypoHint key={i} t={t} onFix={(s) => add([s])} />
@@ -191,7 +191,7 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
                   {error}
                 </p>
               )}
-              <div className="mt-6 flex gap-3">
+              <div className="mt-4 flex gap-3 sm:mt-6">
                 <ChromeButton onClick={unlock} disabled={!ready}>
                   <KeyRound size={17} strokeWidth={1.6} /> Unlock
                 </ChromeButton>
@@ -203,7 +203,7 @@ export function Receive({ initialKey, onExit }: { initialKey: Uint8Array | null;
 
         {stage === 'unlocking' && (
           <div className="mx-auto flex max-w-[520px] flex-col items-center text-center">
-            <div className="relative aspect-square w-[min(80vw,340px)]">
+            <div className="relative aspect-square w-[min(80vw,340px,44vh)]">
               <MercuryAnchor className="absolute inset-0" shape={prog >= 1 ? 'drop' : (vault?.carrier?.morph ?? 'cube')} scale={0.9} irid={0.4 + prog * 0.5} progress={prog} />
             </div>
             <h2 className="mt-6 text-[28px] font-semibold">{prog >= 1 ? 'Unlocked.' : 'Unlocking…'}</h2>
@@ -229,7 +229,7 @@ function ItemRow({ item, onRemove }: { item: Item; onRemove: () => void }) {
   const title = !d ? 'Looking…' : d.kind === 'vault' ? 'Locked file' : d.kind === 'key' ? d.label : d.kind === 'typo' ? `Key (${d.method.name.toLowerCase()}) with a mistake` : d.kind === 'part' ? `One of ${d.method.noun}` : 'Not recognised'
   const sub = !d ? item.label : d.kind === 'vault' ? `${d.label} · ${formatBytes(d.blob.size)}` : d.kind === 'key' ? 'Ready' : d.kind === 'typo' ? d.error.message : d.kind === 'part' ? 'Add the other one too.' : d.reason
   return (
-    <li className="panel flex items-start gap-3 rounded-[18px] p-4">
+    <li className="panel flex items-start gap-3 rounded-[16px] p-3 sm:rounded-[18px] sm:p-4">
       <span className="mt-0.5">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-semibold">{title}</p>

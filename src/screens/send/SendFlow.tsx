@@ -53,8 +53,8 @@ export function SendFlow({ file, meta, onExit }: { file: File; meta: FileMeta & 
   const method = byId(cfg.methodId)
   const props = { cfg, set, next }
   return (
-    <main className="mx-auto w-full max-w-[1560px] px-5 pb-20 pt-6 sm:px-10 sm:pt-10 lg:px-16">
-      <div className="mb-10 flex min-h-11 items-center justify-between gap-4">
+    <main className="mx-auto w-full max-w-[1560px] px-5 pb-3 pt-1 sm:px-10 sm:pb-20 sm:pt-10 lg:px-16">
+      <div className={cx('mb-2 min-h-11 items-center justify-between gap-4 sm:mb-10 sm:flex', step === 'work' || step === 'result' ? 'hidden pt-2' : 'flex')}>
         {step !== 'work' && step !== 'result' ? (
           <button onClick={back} className="btn btn-ghost -ml-3">
             <ArrowLeft size={17} strokeWidth={1.6} /> Back

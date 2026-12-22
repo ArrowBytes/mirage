@@ -68,7 +68,7 @@ export default function QrAnimation({ output, skip, onDone, reducedMotion }: Ani
   }, [link, skip, reducedMotion, onDone])
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[300px]">
+    <div className="relative mx-auto aspect-square w-full max-w-[min(300px,46dvh)]">
       <canvas ref={ref} width={600} height={600} className="absolute inset-0 h-full w-full" aria-hidden="true" />
       {png && <img src={png} alt="QR code holding your key" className="absolute inset-0 h-full w-full rounded-[18px] opacity-0 transition-opacity duration-700 [&.on]:opacity-100" onLoad={(e) => setTimeout(() => e.currentTarget?.classList.add('on'), skip || reducedMotion ? 0 : 3700)} />}
     </div>

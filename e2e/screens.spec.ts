@@ -2,8 +2,10 @@ import { expect, test, type Page } from '@playwright/test'
 import { download, FIX, pieceText, receive } from './helpers.ts'
 
 // Screenshots of every main screen, for design review. Run with SCREENS=1.
-const out = (page: Page, name: string) => {
+const out = async (page: Page, name: string) => {
   const w = page.viewportSize()?.width ?? 0
+  const [sh, ih] = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight])
+  console.log(`FIT ${name} ${w}px: page ${sh} / view ${ih}${sh > ih + 1 ? `  OVER by ${sh - ih}` : ''}`)
   return page.screenshot({ path: `e2e-artifacts/screens/${String(name)}-${w < 800 ? 'phone' : 'desktop'}.png`, fullPage: false })
 }
 const settle = (page: Page) => page.waitForTimeout(900)

@@ -14,7 +14,7 @@ export default function ChessAnimation({ output, skip, onDone, reducedMotion }: 
     if (m.captured) play('spark', 0.5)
   }, [])
   return (
-    <div className="mx-auto w-full max-w-[360px]">
+    <div className="mx-auto w-full max-w-[min(360px,50dvh)]">
       <Board moves={moves} upto={upto} onMove={onMove} />
       <p className="mono mt-3 text-center text-[12px] text-text-2" aria-live="off">
         {upto > 0 ? `${Math.ceil(upto / 2)}. ${moves[upto - 1].san}` : '\u00a0'}

@@ -19,7 +19,7 @@ Turn any file into an ordinary-looking photo, song or document, locked with a pa
 
 The disguise hides that a file exists; the encryption is what protects it (XChaCha20-Poly1305, with Argon2id for passwords). A longer phrase is much harder to guess than a short word. Files too big to disguise (over about 12 MB) can still be locked as a plain `.mirage` file with a key. Files in the older formats still open.
 
-How it's built: `FORMAT.md` (bytes), `SECURITY.md` (threat model), `DECISIONS.md` (choices and why), `PROGRESS.md` (status).
+How it's built: `FORMAT.md` (bytes), `SECURITY.md` (threat model), `DECISIONS.md` (choices and why).
 
 ## Run it locally
 
